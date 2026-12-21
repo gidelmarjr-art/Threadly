@@ -1,20 +1,33 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Newsreader } from "next/font/google";
+import Link from "next/link";
+import Rodape from "@/components/Rodape";
+import { ProvedorSacola } from "@/components/Sacola";
+import Topo from "@/components/Topo";
 import "./globals.css";
 
 const titulo = Newsreader({ subsets: ["latin"], axes: ["opsz"], variable: "--fonte-titulo", display: "swap" });
 const texto = Hanken_Grotesk({ subsets: ["latin"], variable: "--fonte-texto", display: "swap" });
 
+const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {
-  title: "Threadly, streetwear bordado em 3D",
+  metadataBase: new URL(dominio ? `https://${dominio}` : "http://localhost:3000"),
+  title: { default: "Threadly, streetwear bordado em 3D", template: "%s | Threadly" },
   description: "Moletons, camisetas, calças e jaquetas com bordado. Gire cada peça em 3D antes de escolher.",
 };
-export const viewport: Viewport = { themeColor: "#e9e9e6" };
+export const viewport: Viewport = { themeColor: "#161616" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${titulo.variable} ${texto.variable}`}>
-      <body>{children}</body>
+    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${titulo.variable} ${texto.variable}`}>
+      <body>
+        <ProvedorSacola>
+          <div className="avisos"><p>Frete grátis a partir de R$ 350</p><p>6x sem juros no cartão</p><p>5% de desconto no Pix</p><p>Primeira troca grátis em 30 dias</p><Link href="/#duvidas">Ajuda</Link></div>
+          <Topo />
+          {children}
+          <Rodape />
+        </ProvedorSacola>
+      </body>
     </html>
   );
 }

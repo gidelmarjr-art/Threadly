@@ -1,5 +1,6 @@
-"""Gera as pecas provisorias da hero: infla a silhueta de cada foto em uma malha
-fechada (frente + costas) e grava um GLB. Uso: python gerar_pecas.py [nome]"""
+"""Gera as pecas provisorias do catalogo. Cada forma (moletom, camiseta...) vira uma malha
+fechada (public/pecas/<forma>.glb) e cada cor vira duas texturas e uma foto recortada.
+Uso: python gerar_pecas.py [nome]"""
 import io, json, struct, sys
 from pathlib import Path
 import numpy as np
@@ -9,12 +10,19 @@ from scipy import ndimage as nd
 AQUI = Path(__file__).parent; SAIDA = AQUI.parent / "public" / "pecas"
 W, H = 1000, 1250; K = W / 400
 LINHA = (240, 134, 28)
+MOL = dict(src="moletom", flor=(500, 520, 1.0), verso=(500, 560, 2.5), prof=34, neutra=True)
+CAM = dict(src="camiseta", flor=(630, 470, .55), verso=(500, 520, 2.1), prof=32, neutra=True)
+CAL = dict(src="calca", flor=None, verso=(605, 330, .7), prof=30, neutra=False)
+JAQ = dict(src="jaqueta", flor=None, verso=(500, 620, 2.5), prof=34, neutra=False)
 PECAS = {
-    "moletom-preto": dict(src="moletom", cor="#232324", flor=(500, 520, 1.0), prof=34),
-    "moletom-verde": dict(src="moletom", cor="#5A6147", flor=(500, 520, 1.0), prof=34),
-    "camiseta": dict(src="camiseta", cor="#F6F3EC", contraste=1.1, flor=(630, 470, .55), prof=32),
-    "calca": dict(src="calca", cor=None, flor=None, prof=30),
-    "jaqueta": dict(src="jaqueta", cor=None, flor=None, prof=34),
+    "moletom-asfalto": MOL | dict(cor="#232324"), "moletom-mato": MOL | dict(cor="#5A6147"),
+    "moletom-cimento": MOL | dict(cor="#A9AAAB"), "moletom-giz": MOL | dict(cor="#EDE8DC"),
+    "moletom-noite": MOL | dict(cor="#232D42"), "moletom-ceu": MOL | dict(cor="#A9C2DE"),
+    "moletom-vinho": MOL | dict(cor="#5A2430"), "moletom-terra": MOL | dict(cor="#59443A"),
+    "camiseta-giz": CAM | dict(cor="#F6F3EC", contraste=1.1), "camiseta-asfalto": CAM | dict(cor="#2B2B2C", contraste=2.6),
+    "camiseta-cimento": CAM | dict(cor="#A9AAAB", contraste=1.6), "camiseta-noite": CAM | dict(cor="#28344E", contraste=2.4),
+    "calca-anil": CAL | dict(cor=None), "calca-asfalto": CAL | dict(cor="#38383A", contraste=1.15), "calca-giz": CAL | dict(cor="#E6DFCF", contraste=.55),
+    "jaqueta-indigo": JAQ | dict(cor=None), "jaqueta-asfalto": JAQ | dict(cor="#2A2A2B", contraste=1.0), "jaqueta-areia": JAQ | dict(cor="#C9B491", contraste=.6),
 }
 lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, None) ** (1 / 2.4) - .055)
@@ -64,10 +72,11 @@ def flor(img, cx, cy, e):
 def webp(rgb):
     b = io.BytesIO(); Image.fromarray(rgb).save(b, "WEBP", quality=86, method=4); return b.getvalue()
 
+FEITAS = set()
 def gera(nome):
     o = PECAS[nome]
     a = np.asarray(Image.open(AQUI / "fontes" / f"{o['src']}.png").convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
-    m = mascara(a, o["cor"] is not None); al = np.clip(nd.gaussian_filter(m.astype(np.float32), 1.3), 0, 1)
+    m = mascara(a, o["neutra"]); al = np.clip(nd.gaussian_filter(m.astype(np.float32), 1.3), 0, 1)
     L = a @ np.array([.2126, .7152, .0722], np.float32)
     if o["cor"]:
         c = lin(np.array([int(o["cor"][i:i + 2], 16) for i in (1, 3, 5)]) / 255)
@@ -81,14 +90,23 @@ def gera(nome):
     if o["flor"]: frente = flor(frente, *o["flor"])
     mf = m.astype(np.float32); peso = nd.gaussian_filter(mf, 26) + 1e-4
     costas = np.dstack([nd.gaussian_filter(cor[..., i] * mf, 26) / peso for i in range(3)]) * (1 + g[..., None] * .035)
-    costas = (np.clip(costas, 0, 1) * 255).astype("uint8")
+    costas = Image.fromarray((np.clip(costas, 0, 1) * 255).astype("uint8"))
+    if o["verso"]: costas = flor(costas, *o["verso"])
+    caixa = np.argwhere(m); (y0, x0), (y1, x1) = caixa.min(0), caixa.max(0)
+    for sub in ("cor", "foto"): (SAIDA / sub).mkdir(parents=True, exist_ok=True)
+    (SAIDA / "cor" / f"{nome}-frente.webp").write_bytes(webp(np.asarray(frente))); (SAIDA / "cor" / f"{nome}-costas.webp").write_bytes(webp(np.asarray(costas)))
+    foto = frente.copy(); foto.putalpha(Image.fromarray((al * 255).astype("uint8")))
+    foto.crop((x0, y0, x1 + 1, y1 + 1)).save(SAIDA / "foto" / f"{nome}.webp", quality=88, method=5)
+    print(nome, "razao", round((x1 - x0) / (y1 - y0), 3))
+    if o["src"] in FEITAS: return
+    FEITAS.add(o["src"])
     # volume
     dist = nd.distance_transform_edt(m); R = 46 * K
     z = np.sqrt(np.clip(1 - (1 - np.clip(dist / R, 0, 1)) ** 2, 0, 1)) * o["prof"] * K
     z = nd.gaussian_filter(z, 7) * nd.gaussian_filter(mf, 2)
     Ls = np.where(m, L, np.median(L[m])); dob = nd.gaussian_filter(Ls, 5) - nd.gaussian_filter(Ls, 32)
     zf = z + np.clip(dob / .06, -1, 1) * 5.5 * K * .5 * np.clip(dist / 30, 0, 1)
-    NX, NY = 128, 160; xs = np.linspace(0, W - 1, NX); ys = np.linspace(0, H - 1, NY); X, Y = np.meshgrid(xs, ys)
+    NX, NY = 104, 130; xs = np.linspace(0, W - 1, NX); ys = np.linspace(0, H - 1, NY); X, Y = np.meshgrid(xs, ys)
     # vertices logo fora da peca sao puxados para o contorno, com profundidade zero: frente e costas se fecham ali
     mb = np.pad(maior(nd.gaussian_filter(mf, 2.5) > .5)[2:-2, 2:-2], 2); _, prox = nd.distance_transform_edt(~mb, return_indices=True)
     yi, xi = Y.round().astype(int), X.round().astype(int); dentro = mb[yi, xi]
@@ -106,7 +124,7 @@ def gera(nome):
         if norm: ac["normalized"] = True
         if lim is not None: ac |= dict(min=lim.min(0).tolist(), max=lim.max(0).tolist())
         accs.append(ac); return len(accs) - 1
-    caixa = np.argwhere(m); (y0, x0), (y1, x1) = caixa.min(0), caixa.max(0); cxm, cym = (x0 + x1) / 2, (y0 + y1) / 2; esc = 1 / (y1 - y0)
+    cxm, cym = (x0 + x1) / 2, (y0 + y1) / 2; esc = 1 / (y1 - y0)
     for lado, zz in ((1, am(zf)), (-1, am(z) * .8)):
         zz = np.where(fora, 0, zz)
         P = np.stack([(X - cxm) * esc, -(Y - cym) * esc, lado * zz * esc], -1)
@@ -123,18 +141,11 @@ def gera(nome):
         p16 = np.round(sel(P) * 32767).astype("<i2"); p4 = np.pad(p16, ((0, 0), (0, 1))); n8 = np.pad(np.round(sel(N) * 127).astype("i1"), ((0, 0), (0, 1)))
         at = dict(POSITION=por(p4, 34962, "VEC3", 5122, 8, True, p16.astype(int)), NORMAL=por(n8, 34962, "VEC3", 5120, 4, True), TEXCOORD_0=por(np.round(sel(UV) * 65535).astype("<u2"), 34962, "VEC2", 5123, 4, True))
         prims.append(dict(attributes=at, indices=por(inv.reshape(-1).astype("<u2"), 34963, "SCALAR", 5123), material=0 if lado > 0 else 1))
-    imgs = []
-    for t in (webp(np.asarray(frente)), webp(np.asarray(Image.fromarray(costas).resize((W // 2, H // 2), Image.LANCZOS)))):
-        while len(blob) % 4: blob.append(0)
-        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(t))); blob.extend(t); imgs.append(dict(bufferView=len(views) - 1, mimeType="image/webp"))
     while len(blob) % 4: blob.append(0)
-    mat = lambda i, n: dict(name=n, pbrMetallicRoughness=dict(baseColorTexture=dict(index=i), metallicFactor=0, roughnessFactor=.92))
-    g = dict(asset=dict(version="2.0", generator="threadly"), extensionsUsed=["EXT_texture_webp", "KHR_mesh_quantization"], extensionsRequired=["EXT_texture_webp", "KHR_mesh_quantization"], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=nome)], meshes=[dict(primitives=prims)], materials=[mat(0, "frente"), mat(1, "costas")],
-             textures=[dict(extensions=dict(EXT_texture_webp=dict(source=i)), sampler=0) for i in (0, 1)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)], images=imgs, accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(blob))])
+    g = dict(asset=dict(version="2.0", generator="threadly"), extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"], scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=o["src"])], meshes=[dict(primitives=prims)],
+             materials=[dict(name="frente"), dict(name="costas")], accessors=accs, bufferViews=views, buffers=[dict(byteLength=len(blob))])
     j = json.dumps(g, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
     SAIDA.mkdir(parents=True, exist_ok=True)
-    (SAIDA / f"{nome}.glb").write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(blob)) + struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
-    frente.putalpha(Image.fromarray((al * 255).astype("uint8"))); fundo = Image.new("RGB", (W, H), "#E9E9E6"); fundo.paste(frente, mask=frente.split()[3]); fundo.resize((400, 500)).save(AQUI / "fontes" / f"previa-{nome}.png")
-    print(nome, "razao", round((x1 - x0) / (y1 - y0), 2), "KB", (SAIDA / f"{nome}.glb").stat().st_size // 1024)
+    (SAIDA / f"{o['src']}.glb").write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(blob)) + struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(blob), b"BIN\0") + bytes(blob))
 
 for n in sys.argv[1:] or PECAS: gera(n)

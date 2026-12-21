@@ -9,7 +9,7 @@ import { FORMAS, PECAS, foto, reais } from "@/lib/catalogo";
 const CenaFileira = dynamic(() => import("./CenaFileira"), { ssr: false });
 
 /** Onde cada cartão está neste quadro, em pixels. A cena 3D lê daqui. */
-export type Quadro = { x: number; y: number; l: number; a: number; giro: number; visivel: boolean; perto: boolean };
+export type Quadro = { x: number; y: number; l: number; a: number; visivel: boolean; perto: boolean };
 export const DESTAQUES = PECAS.slice(0, 10);
 const LARGO = new Set([1, 4, 6, 9]);
 export const proporcao = (i: number) => (LARGO.has(i) ? 1 : 0.8);
@@ -24,13 +24,13 @@ const abre = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const resto = (a: number, b: number) => ((a % b) + b) % b;
 
 /**
- * Os cartões sobem empilhados em leque, abrem para os lados e viram uma esteira sem fim.
+ * Os cartões são revelados da esquerda para a direita e viram uma esteira sem fim.
  * A esteira para com o mouse em cima, no foco do teclado e no botão de pausa, e aceita arrasto com inércia.
  */
 export default function Fileira() {
   const lista = useRef<HTMLUListElement>(null);
   const itens = useRef<(HTMLLIElement | null)[]>([]);
-  const quadros = useMemo<Quadro[]>(() => DESTAQUES.map(() => ({ x: 0, y: 0, l: 1, a: 1, giro: 0, visivel: false, perto: false })), []);
+  const quadros = useMemo<Quadro[]>(() => DESTAQUES.map(() => ({ x: 0, y: 0, l: 1, a: 1, visivel: false, perto: false })), []);
   const desenhar = useRef<((t: number) => void) | null>(null);
   const [aberta, setAberta] = useState(false);
   const [tresD, setTresD] = useState(false);
@@ -54,33 +54,29 @@ export default function Fileira() {
       let x = 0; base = larguras.map((l) => { const a = x; x += l + ESPACO; return a; }); total = x;
     };
     const passo = (agora: number) => {
-      const dt = Math.min((agora - (antes || agora)) / 1000, foiAberta ? 0.05 : 0.12); antes = agora; t += dt;
-      const abrindo = abre(limita((t - 1.2) / 0.95));
-      if (abrindo === 1 && !foiAberta) { foiAberta = true; setAberta(true); }
+      const dt = Math.min((agora - (antes || agora)) / 1000, foiAberta ? 0.05 : 0.12); antes = agora;
+      // Enquanto a abertura cobre a tela, a entrada espera.
+      if (document.documentElement.dataset.abertura !== "aberta") t += dt;
+      if (t > 1.6 && !foiAberta) { foiAberta = true; setAberta(true); }
       if (foiAberta && !arrasto) {
         const alvo = pausa.current || sobre || foco ? 0 : -VELOCIDADE;
         vel += (alvo - vel) * (1 - Math.exp(-(Math.abs(vel) > 60 ? 3 : 5) * dt));
         desloc += vel * dt;
       }
       const margem = Math.max(larguras[0], (total - larg) / 2), centro = larg / 2 - larguras[0] / 2;
-      // O primeiro cartão começa no centro; os outros se espalham para os dois lados.
+      // Na entrada, cada cartão é revelado da esquerda para a direita, na ordem em que aparece na tela.
       const fim = base.map((b) => resto(b + centro + desloc + margem, total) - margem);
-      const ordem = fim.map((x, i) => [x + larguras[i] / 2, i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
-      const meio = ordem.indexOf(0);
-      ordem.forEach((i, lugar) => {
-        const k = lugar - meio, m = Math.abs(k), li = itens.current[i], q = quadros[i];
+      fim.forEach((x, i) => {
+        const li = itens.current[i], q = quadros[i];
         if (!li) return;
-        let x = fim[i], y = 0, giro = 0;
+        let y = 0;
         if (!foiAberta) {
-          const p = sobe(limita((t - 0.35 - m * 0.075) / 0.85)), leque = Math.max(-3.4, Math.min(3.4, k));
-          const xl = larg / 2 - larguras[i] / 2 + leque * alt * 0.13;
-          x = xl + (fim[i] - xl) * abrindo;
-          y = (1 - p) * (alt + LEGENDA + 60) + (m * m * alt * 0.008 + (m ? 6 : 0)) * (1 - abrindo);
-          giro = leque * 4.2 * p * (1 - abrindo);
-          li.style.zIndex = String(20 - m);
+          const atraso = 0.1 + limita((x + larguras[i] / 2) / larg) * 0.6;
+          y = (1 - sobe(limita((t - atraso) / 0.7))) * 70;
+          li.style.setProperty("--corte", `${((1 - abre(limita((t - atraso - 0.12) / 0.75))) * 100).toFixed(2)}%`);
         }
-        li.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${giro.toFixed(3)}deg)`;
-        q.x = x; q.y = y; q.l = larguras[i]; q.a = alt; q.giro = giro; q.visivel = x > -larguras[i] - 40 && x < larg + 40;
+        li.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
+        q.x = x; q.y = y; q.l = larguras[i]; q.a = alt; q.visivel = x > -larguras[i] - 40 && x < larg + 40;
       });
       ul.dataset.pronta = "";
       desenhar.current?.(agora);

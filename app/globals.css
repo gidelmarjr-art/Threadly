@@ -79,6 +79,24 @@ details[open] > summary .seta { transform: rotate(180deg); }
 .menu-celular li a { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--cinza); font-weight: 500; }
 @media (hover: hover) { .menu a:hover, .pecas-menu li a:hover { background: rgb(22 22 22 / 0.08); } }
 
+/* abertura */
+.abertura { position: relative; height: 165svh; background: var(--linha); }
+[data-abertura="fora"] .abertura { display: none; }
+.abertura-palco { position: sticky; top: 0; display: grid; place-items: center; height: 100svh; overflow: clip; }
+.abertura-marca { position: relative; font-family: var(--titulo); font-weight: 500; font-size: min(20vw, 46svh); line-height: 1; }
+.abertura-nome { display: flex; overflow-x: visible; overflow-y: clip; padding: 0.06em 0 0.24em; letter-spacing: -0.05em; }
+.abertura-nome > span { transform: translateY(140%); will-change: transform; }
+.abertura-pilha { position: relative; z-index: 1; flex: none; width: 0.74em; height: 0.74em; margin: 0.16em -0.05em 0 -0.03em; }
+.abertura-pilha > span { position: absolute; inset: 0; border-radius: 0.07em; overflow: clip; opacity: 0; will-change: transform; }
+.abertura-pilha img { position: absolute; inset: 0; margin: auto; width: 84%; height: 84%; object-fit: contain; }
+.abertura-conta { position: absolute; right: 0; bottom: 100%; font-family: var(--fonte-texto), system-ui, sans-serif; font-size: clamp(16px, 1.4vw, 20px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.abertura-pular, .abertura-role { position: absolute; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; }
+.abertura-pular { top: 14px; right: var(--margem); z-index: 1; }
+.abertura-role { bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.abertura-role svg { transform: rotate(90deg); }
+@media (hover: hover) { .abertura-pular:hover { text-decoration: underline; text-underline-offset: 4px; } }
+[data-abertura="aberta"] .hero * { animation-play-state: paused; }
+
 /* hero */
 .hero { display: flex; flex-direction: column; height: calc(100svh - 36px - var(--topo)); min-height: 600px; overflow: clip; }
 .hero-texto { padding: min(2.6svh, 26px) var(--margem) min(4.6svh, 42px); text-align: center; }
@@ -107,6 +125,8 @@ details[open] > summary .seta { transform: rotate(180deg); }
 .legenda span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .legenda span:last-child { font-variant-numeric: tabular-nums; }
 .esteira:not([data-aberta]) .legenda { opacity: 0; }
+.esteira:not([data-aberta]) a::before { content: ""; position: absolute; inset: 0 0 48px; border-radius: 26px; background: var(--cinza); }
+.esteira:not([data-aberta]) .cartao { clip-path: inset(0 var(--corte, 100%) 0 0); }
 .esteira-3d { position: absolute; inset: 0 0 48px; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
 .esteira-3d * { pointer-events: none !important; }
 [data-3d] .esteira-3d { opacity: 1; }

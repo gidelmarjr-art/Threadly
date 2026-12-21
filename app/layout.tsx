@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Newsreader } from "next/font/google";
 import Link from "next/link";
+import Abertura from "@/components/Abertura";
 import Rodape from "@/components/Rodape";
 import { ProvedorSacola } from "@/components/Sacola";
 import Topo from "@/components/Topo";
@@ -19,9 +20,10 @@ export const viewport: Viewport = { themeColor: "#161616" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" data-scroll-behavior="smooth" className={`${titulo.variable} ${texto.variable}`}>
+    <html lang="pt-BR" suppressHydrationWarning data-scroll-behavior="smooth" className={`${titulo.variable} ${texto.variable}`}>
       <body>
         <ProvedorSacola>
+          <Abertura />
           <div className="avisos"><p>Frete grátis a partir de R$ 350</p><p>6x sem juros no cartão</p><p>5% de desconto no Pix</p><p>Primeira troca grátis em 30 dias</p><Link href="/#duvidas">Ajuda</Link></div>
           <Topo />
           {children}

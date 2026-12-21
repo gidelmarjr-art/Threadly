@@ -5,8 +5,8 @@ import { notFound } from "next/navigation";
 import Comprar from "@/components/Comprar";
 import Palco from "@/components/Palco";
 import Trilho from "@/components/Trilho";
-import { Seta } from "@/components/Topo";
-import { FORMAS, MEDIDAS, PARCELAS, PECAS, PIX, acha, foto, irmas, reais } from "@/lib/catalogo";
+import { Seta } from "@/components/Icones";
+import { FORMAS, MEDIDAS, PARCELAS, PECAS, PIX, acha, completo, foto, irmas, reais } from "@/lib/catalogo";
 
 type Props = { params: Promise<{ id: string }> };
 export const dynamicParams = false;
@@ -14,21 +14,21 @@ export const generateStaticParams = () => PECAS.map((p) => ({ id: p.id }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = acha((await params).id);
-  return p ? { title: p.nome, description: `${p.nome}, ${p.tom.toLowerCase()}. ${FORMAS[p.forma].frase} ${reais(p.preco)}.`, openGraph: { images: [foto(p)] } } : {};
+  return p ? { title: completo(p), description: `${completo(p)}. ${FORMAS[p.forma].frase} ${reais(p.preco)}.`, openGraph: { images: [foto(p)] } } : {};
 }
 
 export default async function PaginaPeca({ params }: Props) {
   const p = acha((await params).id);
   if (!p) notFound();
   const f = FORMAS[p.forma], m = p.forma === "calca" ? MEDIDAS.baixo : MEDIDAS.cima;
-  const outras = PECAS.filter((x) => x.forma !== p.forma && x.id !== p.id).sort((a, b) => +b.favorito - +a.favorito).slice(0, 6);
+  const outras = PECAS.filter((x) => x.forma !== p.forma && x.id !== p.id).slice(0, 8);
   return (
     <main>
       <Palco key={p.id} peca={p}>
         <div className="palco-nome"><h1>{p.nome}</h1><p>{p.tom}. {f.frase}</p></div>
         <div className="palco-compra">
-          <p>Cor: {p.tom}</p>
-          <ul className="amostras">{irmas(p.forma).map((c) => <li key={c.id}><Link href={`/peca/${c.id}`} scroll={false} aria-current={c.id === p.id ? "page" : undefined} aria-label={c.tom} title={c.tom}><Image src={foto(c)} alt="" width={56} height={60} /></Link></li>)}</ul>
+          <p>Outras cores e marcas</p>
+          <ul className="amostras">{irmas(p.forma).map((c) => <li key={c.id}><Link href={`/peca/${c.id}`} scroll={false} aria-current={c.id === p.id ? "page" : undefined} aria-label={completo(c)} title={completo(c)}><Image src={foto(c)} alt="" width={56} height={60} /></Link></li>)}</ul>
           <div><strong>{reais(p.preco)}</strong><a className="botao" href="#comprar">Escolher tamanho</a></div>
         </div>
       </Palco>

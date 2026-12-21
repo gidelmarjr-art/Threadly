@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { MEDIDAS, PECAS, foto, acha, FORMAS } from "@/lib/catalogo";
+import { MEDIDAS, PECAS, foto, FORMAS } from "@/lib/catalogo";
 
 type Parte = keyof typeof MEDIDAS;
 const PASSOS: Record<Parte, string[]> = {
@@ -17,7 +17,7 @@ export default function Medidas() {
   const m = MEDIDAS[parte], v = cm[parte], lista: readonly { t: string; ate: number; peca: number; comp: number }[] = m.tamanhos;
   const k = lista.findIndex((x) => v <= x.ate), tam = lista[k];
   const quantas = PECAS.filter((p) => FORMAS[p.forma].tamanhos.includes(tam.t) && !p.esgotados.includes(tam.t)).length;
-  const peca = acha(parte === "cima" ? "moletom-noite" : "calca-anil")!;
+  const peca = PECAS.find((x) => x.arte === (parte === "cima" ? "moletom-noite" : "calca-anil"))!;
   return (
     <section id="medidas" className="painel medidas">
       <div>

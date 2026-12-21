@@ -69,7 +69,7 @@ export default function Finalizar() {
         </div>
         <aside className="resumo">
           <h2>Resumo</h2>
-          <ul>{linhas.map((l) => <li key={l.id + l.tamanho}><span className="mini" style={{ background: l.peca.fundo }}><Image src={foto(l.peca)} alt="" width={90} height={96} /></span><span><strong>{l.peca.nome}</strong><br />{l.tamanho}, {l.qtd} {l.qtd === 1 ? "unidade" : "unidades"}</span><span>{reais(l.peca.preco * l.qtd)}</span></li>)}</ul>
+          <ul>{linhas.map((l) => <li key={l.id + l.tamanho}><span className="mini" style={{ background: l.peca.fundo }}><Image src={foto(l.peca)} alt="" width={90} height={96} /></span><span><strong>{l.peca.nome}</strong><br />{l.peca.tom}, {l.tamanho}, {l.qtd} {l.qtd === 1 ? "unidade" : "unidades"}</span><span>{reais(l.peca.preco * l.qtd)}</span></li>)}</ul>
           <dl>
             <div><dt>Subtotal</dt><dd>{reais(total)}</dd></div>
             {desconto > 0 && <div><dt>Desconto no Pix</dt><dd>−{reais(desconto)}</dd></div>}

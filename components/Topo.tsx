@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { FORMAS, LISTA_FORMAS } from "@/lib/catalogo";
-import { Xis, useSacola } from "./Sacola";
+import { FORMAS, LISTA_FORMAS, LISTA_MARCAS, MARCAS } from "@/lib/catalogo";
+import { Logo, Seta, Xis } from "./Icones";
+import { useSacola } from "./Sacola";
 
 const LINKS = [["Loja", "/loja"], ["Favoritos", "/#favoritos"], ["Medidas", "/#medidas"], ["Dúvidas", "/#duvidas"]] as const;
 
@@ -33,18 +34,21 @@ export default function Topo() {
   };
   const busca = (id: string) => (
     <form className="busca" role="search" action="/loja" onSubmit={buscar}>
-      <label className="so-leitor" htmlFor={id}>Buscar peça ou cor</label>
-      <input id={id} name="busca" type="search" placeholder="Buscar peça ou cor" autoComplete="off" />
+      <label className="so-leitor" htmlFor={id}>Buscar marca, peça ou cor</label>
+      <input id={id} name="busca" type="search" placeholder="Buscar marca, peça ou cor" autoComplete="off" />
       <button type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg></button>
     </form>
   );
 
   return (
     <header className="topo" data-longe={longe && !aberto} onKeyDown={(e) => e.key === "Escape" && fechar()}>
-      <Link className="marca" href="/" onClick={fechar}><Flor />Threadly</Link>
+      <Link className="marca" href="/" onClick={fechar}><Logo />Threadly</Link>
       <details className="pecas-menu" ref={lista}>
-        <summary>Peças <Seta /></summary>
-        <ul>{LISTA_FORMAS.map((f) => <li key={f}><Link href={`/loja?peca=${f}`} onClick={fechar}>{FORMAS[f].plural}</Link></li>)}</ul>
+        <summary>Produtos <Seta /></summary>
+        <div>
+        <ul aria-label="Marcas">{LISTA_MARCAS.map((m) => <li key={m}><Link href={`/loja?marca=${m}`} onClick={fechar}>{MARCAS[m].nome}</Link></li>)}</ul>
+        <ul aria-label="Peças">{LISTA_FORMAS.map((f) => <li key={f}><Link href={`/loja?peca=${f}`} onClick={fechar}>{FORMAS[f].plural}</Link></li>)}</ul>
+        </div>
       </details>
       <div className="busca-topo">{busca("busca-topo")}</div>
       <nav className="menu" aria-label="Principal">
@@ -62,16 +66,8 @@ export default function Topo() {
         <nav aria-label="Menu">
           {LINKS.map(([n, h]) => <Link key={h} href={h} onClick={fechar}>{n}</Link>)}
         </nav>
-        <ul>{LISTA_FORMAS.map((f) => <li key={f}><Link href={`/loja?peca=${f}`} onClick={fechar}>{FORMAS[f].plural}</Link></li>)}</ul>
+        <ul>{LISTA_MARCAS.map((m) => <li key={m}><Link href={`/loja?marca=${m}`} onClick={fechar}>{MARCAS[m].nome}</Link></li>)}{LISTA_FORMAS.map((f) => <li key={f}><Link href={`/loja?peca=${f}`} onClick={fechar}>{FORMAS[f].plural}</Link></li>)}</ul>
       </div>
     </header>
   );
 }
-
-export const Seta = () => <svg className="seta" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
-export const Flor = () => (
-  <svg className="flor" viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true">
-    {[0, 72, 144, 216, 288].map((a) => <path key={a} d="M0 -1.5C-4.6 -4.5 -3.6 -9.5 0 -11.5C3.6 -9.5 4.6 -4.5 0 -1.5Z" transform={`rotate(${a})`} fill="var(--linha)" />)}
-    <circle r="2" fill="var(--tinta)" />
-  </svg>
-);

@@ -11,7 +11,7 @@ export default function CartaoPeca({ peca: p, prioridade }: { peca: Peca; priori
         <Image src={foto(p)} alt="" width={Math.round(900 * f.razao)} height={900} sizes="(max-width: 700px) 60vw, 30vw" loading={prioridade ? "eager" : "lazy"} />
       </span>
       <strong>{p.nome}</strong>
-      <span>{p.tom}{p.favorito && ", favorito da casa"}</span>
+      <span>{p.tom}</span>
       <span className="peca-preco">{reais(p.preco)}</span>
       <span>{PARCELAS}x de {reais(p.preco / PARCELAS)} sem juros</span>
       <span className="pix">{reais(p.preco * (1 - PIX))} no Pix</span>

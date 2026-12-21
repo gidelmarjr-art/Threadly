@@ -6,25 +6,25 @@ export const FORMAS: Record<Forma, { nome: string; plural: string; razao: number
     nome: "Moletom", plural: "Moletons", razao: 0.932, tamanhos: ["P", "M", "G", "GG"],
     frase: "Capuz largo, bolso canguru e ombro caído.",
     materia: "Moletom pesado de algodão, felpado por dentro.", detalhe: "Punhos e barra em ribana, que voltam ao lugar depois da lavagem.",
-    frente: "A flor pequena fica no peito, bordada em ponto cheio na linha laranja.", costas: "Nas costas, a mesma flor cresce e ocupa o espaço entre os ombros.",
+    frente: "O bolso canguru é inteiro, com abertura inclinada dos dois lados.", costas: "As costas são lisas, com o capuz preso em curva e a barra em ribana.",
   },
   camiseta: {
     nome: "Camiseta", plural: "Camisetas", razao: 0.976, tamanhos: ["P", "M", "G", "GG"],
     frase: "Corte reto, manga até o cotovelo e gola firme.",
     materia: "Malha de algodão encorpada, que não marca.", detalhe: "Gola em ribana dupla e costura reforçada de ombro a ombro.",
-    frente: "Um ramo discreto no lado do coração, para usar todo dia.", costas: "De costas, o bordado aparece grande e centralizado.",
+    frente: "A gola em ribana fica rente ao pescoço, e a manga desce até o cotovelo.", costas: "O pesponto duplo aparece na gola e na barra.",
   },
   calca: {
     nome: "Calça", plural: "Calças", razao: 0.506, tamanhos: ["38", "40", "42", "44", "46"],
     frase: "Perna larga, cintura no lugar e barra que cai sobre o tênis.",
     materia: "Jeans de algodão sem elastano.", detalhe: "Cinco bolsos, passantes largos e pesponto aparente.",
-    frente: "A lavagem marca a frente da perna, onde o jeans gasta de verdade.", costas: "O bordado fica em um só ponto, na altura do bolso de trás.",
+    frente: "A lavagem marca a frente da perna, onde o jeans gasta de verdade.", costas: "Dois bolsos chapados e a pala em V, com pesponto duplo.",
   },
   jaqueta: {
     nome: "Jaqueta", plural: "Jaquetas", razao: 0.929, tamanhos: ["P", "M", "G", "GG"],
     frase: "Jaqueta jeans reta, com dois bolsos no peito.",
     materia: "Sarja de algodão firme, que amacia com o uso.", detalhe: "Botões de metal, punho com regulagem e pesponto duplo.",
-    frente: "A frente é limpa: só costura, botão e bolso.", costas: "O bordado mora nas costas, do tamanho da palma da mão aberta.",
+    frente: "Dois bolsos com aba, botões de metal e recortes que descem até a barra.", costas: "A pala atravessa os ombros, e dois recortes afinam a cintura.",
   },
 };
 export const LISTA_FORMAS = Object.keys(FORMAS) as Forma[];
@@ -36,42 +36,53 @@ export const CORES = {
 } as const;
 export type Cor = keyof typeof CORES;
 
+export const MARCAS = {
+  nike: { nome: "Nike", fundo: "#e07a62" }, adidas: { nome: "adidas", fundo: "#8fb0d6" }, puma: { nome: "Puma", fundo: "#e9b63b" },
+  vans: { nome: "Vans", fundo: "#9bb58a" }, levis: { nome: "Levi’s", fundo: "#d98a9b" },
+} as const;
+export type Marca = keyof typeof MARCAS;
+export const LISTA_MARCAS = Object.keys(MARCAS) as Marca[];
+
 export type Peca = {
-  id: string; forma: Forma; apelido: string; nome: string; tom: string; cor: Cor; preco: number;
+  id: string; forma: Forma; marca: Marca; nome: string; tom: string; cor: Cor; preco: number;
+  /** nome dos arquivos de textura e foto em public/pecas */
+  arte: string;
   /** cor do cartão e do palco */
-  fundo: string; esgotados: string[]; favorito: boolean;
+  fundo: string; esgotados: string[];
 };
 
-const PRECO: Record<Forma, number> = { moletom: 289.9, camiseta: 129.9, calca: 249.9, jaqueta: 399.9 };
-const p = (forma: Forma, slug: string, apelido: string, tom: string, cor: Cor, fundo: string, esgotados = "", favorito = false): Peca => ({
-  id: `${forma}-${slug}`, forma, apelido, nome: `${FORMAS[forma].nome} ${apelido}`, tom, cor, preco: PRECO[forma], fundo,
-  esgotados: esgotados ? esgotados.split(" ") : [], favorito,
+const p = (forma: Forma, arte: string, marca: Marca, tom: string, cor: Cor, preco: number, fundo: string, esgotados = ""): Peca => ({
+  id: `${forma}-${marca}-${tom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ /g, "-")}`,
+  forma, marca, nome: `${FORMAS[forma].nome} ${MARCAS[marca].nome}`, tom, cor, preco, arte: `${forma}-${arte}`, fundo,
+  esgotados: esgotados ? esgotados.split(" ") : [],
 });
 
 export const PECAS: Peca[] = [
-  p("moletom", "asfalto", "Asfalto", "Preto", "preto", "#f0861c", "", true),
-  p("camiseta", "giz", "Giz", "Branco", "branco", "#6f8f5f", "", true),
-  p("jaqueta", "indigo", "Índigo", "Jeans escuro", "azul", "#e9b63b", "P", true),
-  p("calca", "anil", "Anil", "Jeans claro", "azul", "#ea8f6d", "46", true),
-  p("moletom", "vinho", "Vinho", "Vinho", "vinho", "#efaab2", "GG", true),
-  p("moletom", "ceu", "Céu", "Azul-claro", "azul", "#dc6a45", "P"),
-  p("jaqueta", "areia", "Areia", "Areia", "areia", "#7d9cc0", "GG"),
-  p("moletom", "mato", "Mato", "Verde", "verde", "#cdbbe0", ""),
-  p("camiseta", "noite", "Noite", "Azul-marinho", "azul", "#f0b45a", "M"),
-  p("calca", "giz", "Giz", "Cru", "branco", "#9d7f6c", "38 46"),
-  p("moletom", "giz", "Giz", "Off-white", "branco", "#7fa8a1", "G"),
-  p("camiseta", "asfalto", "Asfalto", "Preto", "preto", "#c3cf6a", ""),
-  p("moletom", "noite", "Noite", "Azul-marinho", "azul", "#e8cf52", "P GG"),
-  p("jaqueta", "asfalto", "Asfalto", "Preto", "preto", "#e07a62", "M"),
-  p("moletom", "cimento", "Cimento", "Cinza mescla", "cinza", "#e0a13a", ""),
-  p("calca", "asfalto", "Asfalto", "Preto", "preto", "#a9c4d6", "40"),
-  p("camiseta", "cimento", "Cimento", "Cinza mescla", "cinza", "#d98a9b", "GG"),
-  p("moletom", "terra", "Terra", "Marrom", "marrom", "#a5cbe0", "G"),
+  p("moletom", "asfalto", "nike", "Preto", "preto", 359.9, "#f0861c"),
+  p("camiseta", "giz", "adidas", "Branca", "branco", 149.9, "#6f8f5f"),
+  p("jaqueta", "indigo", "levis", "Jeans escuro", "azul", 499.9, "#e9b63b", "P"),
+  p("calca", "anil", "levis", "Jeans claro", "azul", 399.9, "#ea8f6d", "46"),
+  p("moletom", "vinho", "vans", "Vinho", "vinho", 319.9, "#efaab2", "GG"),
+  p("moletom", "ceu", "puma", "Azul-claro", "azul", 299.9, "#dc6a45", "P"),
+  p("jaqueta", "areia", "levis", "Areia", "areia", 479.9, "#7d9cc0", "GG"),
+  p("moletom", "mato", "adidas", "Verde", "verde", 339.9, "#cdbbe0"),
+  p("camiseta", "noite", "puma", "Azul-marinho", "azul", 119.9, "#f0b45a", "M"),
+  p("calca", "giz", "vans", "Cru", "branco", 329.9, "#9d7f6c", "38 46"),
+  p("moletom", "giz", "nike", "Off-white", "branco", 359.9, "#7fa8a1", "G"),
+  p("camiseta", "asfalto", "vans", "Preta", "preto", 139.9, "#c3cf6a"),
+  p("moletom", "noite", "adidas", "Azul-marinho", "azul", 339.9, "#e8cf52", "P GG"),
+  p("jaqueta", "asfalto", "levis", "Preta", "preto", 499.9, "#e07a62", "M"),
+  p("moletom", "cimento", "nike", "Cinza mescla", "cinza", 329.9, "#e0a13a"),
+  p("calca", "asfalto", "levis", "Preta", "preto", 399.9, "#a9c4d6", "40"),
+  p("camiseta", "cimento", "nike", "Cinza mescla", "cinza", 159.9, "#d98a9b", "GG"),
+  p("moletom", "terra", "puma", "Marrom", "marrom", 299.9, "#a5cbe0", "G"),
 ];
-export const FAVORITOS = PECAS.filter((x) => x.favorito);
+/** Os dez favoritos, na ordem em que ficam pendurados na arara. */
+export const FAVORITOS = ["camiseta-giz", "moletom-ceu", "calca-anil", "moletom-vinho", "moletom-asfalto", "jaqueta-areia", "moletom-mato", "camiseta-noite", "jaqueta-indigo", "moletom-cimento"].map((a) => PECAS.find((x) => x.arte === a)!);
+export const completo = (x: Peca) => `${x.nome}, ${x.tom.toLowerCase()}`;
 export const acha = (id: string) => PECAS.find((x) => x.id === id);
 export const irmas = (forma: Forma) => PECAS.filter((x) => x.forma === forma);
-export const foto = (x: Peca) => `/pecas/foto/${x.id}.webp`;
+export const foto = (x: Peca) => `/pecas/frente/${x.arte}.webp`;
 
 export const FRETE_GRATIS = 350, PARCELAS = 6, PIX = 0.05;
 export const reais = (v: number) => {
@@ -81,8 +92,8 @@ export const reais = (v: number) => {
 
 export const FAIXAS = {
   "ate-200": { nome: "Até R$ 200", cabe: (v: number) => v <= 200 },
-  "200-300": { nome: "R$ 200 a R$ 300", cabe: (v: number) => v > 200 && v <= 300 },
-  "mais-300": { nome: "Acima de R$ 300", cabe: (v: number) => v > 300 },
+  "200-350": { nome: "R$ 200 a R$ 350", cabe: (v: number) => v > 200 && v <= 350 },
+  "mais-350": { nome: "Acima de R$ 350", cabe: (v: number) => v > 350 },
 } as const;
 
 /** Medidas do corpo em centímetros. O limite é a maior medida que o tamanho veste. */
@@ -94,9 +105,9 @@ export const MEDIDAS = {
 } as const;
 
 export const DUVIDAS = [
-  ["Peças", "A peça é igual ao que vejo em 3D?", "A cor, o corte e a posição do bordado são os mesmos. O brilho da tela pode mudar um pouco o tom, principalmente nas cores escuras."],
-  ["Peças", "Como lavo sem estragar o bordado?", "Vire a peça do avesso, lave com água fria e seque à sombra. Se precisar passar, passe pelo avesso e nunca direto sobre a linha."],
-  ["Peças", "O bordado solta com o tempo?", "O ponto cheio é preso por dentro com um forro firme. Se um fio puxar, corte rente em vez de arrancar."],
+  ["Peças", "A peça é igual ao que vejo em 3D?", "O 3D mostra a forma, a cor e as costuras. O brilho da tela pode mudar um pouco o tom, principalmente nas cores escuras."],
+  ["Peças", "Como lavo sem desbotar?", "Vire a peça do avesso, lave com água fria e seque à sombra. Peças jeans e escuras vão melhor separadas das claras."],
+  ["Peças", "Esta loja vende de verdade?", "Não. A Threadly é um projeto de portfólio, sem vínculo com as marcas. Peças, preços e estoque são inventados, e nenhum pedido é cobrado."],
   ["Tamanho", "Como escolho o tamanho?", "Meça o tórax ou a cintura e use o guia de medidas. Ele mostra o tamanho e quantas peças temos nele."],
   ["Tamanho", "As peças são largas?", "Sim, o corte já é amplo. Fique com o seu tamanho para o caimento da foto, ou desça um para usar mais justo."],
   ["Entrega", "Quanto custa o frete?", "É grátis a partir de R$ 350. Abaixo disso, o valor depende do CEP e aparece antes de você pagar."],

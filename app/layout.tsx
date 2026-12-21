@@ -12,8 +12,8 @@ const texto = Hanken_Grotesk({ subsets: ["latin"], variable: "--fonte-texto", di
 const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {
   metadataBase: new URL(dominio ? `https://${dominio}` : "http://localhost:3000"),
-  title: { default: "Threadly, streetwear bordado em 3D", template: "%s | Threadly" },
-  description: "Moletons, camisetas, calças e jaquetas com bordado. Gire cada peça em 3D antes de escolher.",
+  title: { default: "Threadly, streetwear em 3D", template: "%s | Threadly" },
+  description: "Moletons, camisetas, calças e jaquetas de Nike, adidas, Puma, Vans e Levi’s para girar em 3D. Loja fictícia de portfólio.",
 };
 export const viewport: Viewport = { themeColor: "#161616" };
 

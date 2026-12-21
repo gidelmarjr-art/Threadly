@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FORMAS, FRETE_GRATIS, acha, foto, reais, type Peca } from "@/lib/catalogo";
+import { Xis } from "./Icones";
 
 type Item = { id: string; tamanho: string; qtd: number };
 export type Linha = Item & { peca: Peca };
@@ -78,7 +79,7 @@ export function ProvedorSacola({ children }: { children: ReactNode }) {
                     </Link>
                     <div>
                       <strong>{l.peca.nome}</strong>
-                      <span>Tamanho {l.tamanho}</span>
+                      <span>{l.peca.tom}, tamanho {l.tamanho}</span>
                       <div className="qtd">
                         <button type="button" onClick={() => mudar(l.id, l.tamanho, l.qtd - 1)} aria-label={l.qtd === 1 ? `Remover ${l.peca.nome}` : `Diminuir ${l.peca.nome}`}>−</button>
                         <span aria-live="polite">{l.qtd}</span>
@@ -108,5 +109,3 @@ export function ProvedorSacola({ children }: { children: ReactNode }) {
     </Ctx.Provider>
   );
 }
-
-export const Xis = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>;

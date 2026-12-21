@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { DUVIDAS, EMAIL } from "@/lib/catalogo";
-import { Seta } from "./Topo";
+import { Seta } from "./Icones";
 
 const TEMAS = ["Todas", ...new Set(DUVIDAS.map((d) => d[0]))];
 

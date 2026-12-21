@@ -10,10 +10,10 @@ from scipy import ndimage as nd
 AQUI = Path(__file__).parent; SAIDA = AQUI.parent / "public" / "pecas"
 W, H = 1000, 1250; K = W / 400
 LINHA = (240, 134, 28)
-MOL = dict(src="moletom", flor=(500, 520, 1.0), verso=(500, 560, 2.5), prof=34, neutra=True)
-CAM = dict(src="camiseta", flor=(630, 470, .55), verso=(500, 520, 2.1), prof=32, neutra=True)
-CAL = dict(src="calca", flor=None, verso=(605, 330, .7), prof=30, neutra=False)
-JAQ = dict(src="jaqueta", flor=None, verso=(500, 620, 2.5), prof=34, neutra=False)
+MOL = dict(src="moletom", flor=None, prof=34, neutra=True)
+CAM = dict(src="camiseta", flor=None, prof=32, neutra=True)
+CAL = dict(src="calca", flor=None, prof=30, neutra=False)
+JAQ = dict(src="jaqueta", flor=None, prof=34, neutra=False)
 PECAS = {
     "moletom-asfalto": MOL | dict(cor="#232324"), "moletom-mato": MOL | dict(cor="#5A6147"),
     "moletom-cimento": MOL | dict(cor="#A9AAAB"), "moletom-giz": MOL | dict(cor="#EDE8DC"),
@@ -69,6 +69,30 @@ def flor(img, cx, cy, e):
     b = np.asarray(img).astype(float) * (1 - somb); c = np.asarray(cam)[..., :3].astype(float); al = al[..., None]
     return Image.fromarray((b * (1 - al) + c * al).clip(0, 255).astype("uint8"))
 
+def arco(a, b, c, n=40):
+    t = np.linspace(0, 1, n)[:, None]; a, b, c = (np.array(v, float) for v in (a, b, c)); return ((1 - t) ** 2 * a + 2 * t * (1 - t) * b + t ** 2 * c).tolist()
+COSTAS = {  # costuras das costas; o segundo valor diz se e pesponto duplo
+    "moletom": [(arco((345, 330), (505, 400), (665, 330)), False), ([(262, 992), (742, 992)], False)],
+    "camiseta": [(arco((392, 205), (500, 240), (612, 205)), True), ([(262, 1040), (742, 1040)], True)],
+    "calca": [([(322, 142), (690, 142)], True), ([(306, 205), (506, 262), (706, 205)], True), ([(506, 142), (506, 430)], True)] + [
+        ([(m(338), 262), (m(462), 292), (m(452), 402), (m(396), 432), (m(334), 392), (m(338), 262)], True) for m in (lambda x: x, lambda x: 1012 - x)],
+    "jaqueta": [(arco((262, 350), (506, 372), (750, 350)), True), ([(400, 364), (436, 1010)], True), ([(612, 364), (576, 1010)], True), ([(282, 1012), (734, 1012)], True)],
+}
+def costura(img, forma):
+    """Vinco escuro com fio claro ao lado, na propria cor da peca."""
+    S = 3; esc, cla = Image.new("L", (W * S, H * S)), Image.new("L", (W * S, H * S)); de, dc = ImageDraw.Draw(esc), ImageDraw.Draw(cla)
+    for pts, duplo in COSTAS[forma]:
+        de.line([(x * S, y * S) for x, y in pts], fill=255, width=2 * S, joint="curve")
+        P = np.array(pts, float); seg = np.hypot(*np.diff(P, axis=0).T); ac = np.r_[0, np.cumsum(seg)]
+        for k in ((7, 13) if duplo else (7,)):
+            for d0 in np.arange(0, ac[-1] - 6, 9):
+                a, b = ([np.interp(d, ac, P[:, j]) for j in (0, 1)] for d in (d0, d0 + 6))
+                n = np.array([-(b[1] - a[1]), b[0] - a[0]]); n = n / (np.hypot(*n) + 1e-6) * k
+                dc.line([((a[0] + n[0]) * S, (a[1] + n[1]) * S), ((b[0] + n[0]) * S, (b[1] + n[1]) * S)], fill=255, width=int(1.6 * S))
+    f = lambda i, g: nd.gaussian_filter(np.asarray(i.resize((W, H), Image.LANCZOS)).astype(float) / 255, g)[..., None]
+    b = np.asarray(img).astype(float); b = b * (1 - f(esc, .6) * .5) * (1 - f(esc, 5) * .35)
+    return Image.fromarray((b + f(cla, .5) * (.28 * (255 - b) + 14)).clip(0, 255).astype("uint8"))
+
 def webp(rgb):
     b = io.BytesIO(); Image.fromarray(rgb).save(b, "WEBP", quality=86, method=4); return b.getvalue()
 
@@ -91,12 +115,12 @@ def gera(nome):
     mf = m.astype(np.float32); peso = nd.gaussian_filter(mf, 26) + 1e-4
     costas = np.dstack([nd.gaussian_filter(cor[..., i] * mf, 26) / peso for i in range(3)]) * (1 + g[..., None] * .035)
     costas = Image.fromarray((np.clip(costas, 0, 1) * 255).astype("uint8"))
-    if o["verso"]: costas = flor(costas, *o["verso"])
+    costas = costura(costas, o["src"])
     caixa = np.argwhere(m); (y0, x0), (y1, x1) = caixa.min(0), caixa.max(0)
-    for sub in ("cor", "foto"): (SAIDA / sub).mkdir(parents=True, exist_ok=True)
+    for sub in ("cor", "frente"): (SAIDA / sub).mkdir(parents=True, exist_ok=True)
     (SAIDA / "cor" / f"{nome}-frente.webp").write_bytes(webp(np.asarray(frente))); (SAIDA / "cor" / f"{nome}-costas.webp").write_bytes(webp(np.asarray(costas)))
     foto = frente.copy(); foto.putalpha(Image.fromarray((al * 255).astype("uint8")))
-    foto.crop((x0, y0, x1 + 1, y1 + 1)).save(SAIDA / "foto" / f"{nome}.webp", quality=88, method=5)
+    foto.crop((x0, y0, x1 + 1, y1 + 1)).save(SAIDA / "frente" / f"{nome}.webp", quality=88, method=5)
     print(nome, "razao", round((x1 - x0) / (y1 - y0), 3))
     if o["src"] in FEITAS: return
     FEITAS.add(o["src"])

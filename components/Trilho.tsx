@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import type { Peca } from "@/lib/catalogo";
 import CartaoPeca from "./CartaoPeca";
-import { Flecha } from "./Favoritos";
+import { Flecha } from "./Icones";
 
 export default function Trilho({ titulo, pecas }: { titulo: string; pecas: Peca[] }) {
   const lista = useRef<HTMLUListElement>(null);

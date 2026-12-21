@@ -1,4 +1,4 @@
-const FRASES = ["Bordado ponto a ponto", "Troca em até 30 dias", "6x sem juros", "5% de desconto no Pix", "Frete grátis a partir de R$ 350"];
+const FRASES = ["Nike, adidas, Puma, Vans e Levi’s", "Troca em até 30 dias", "6x sem juros", "5% de desconto no Pix", "Frete grátis a partir de R$ 350"];
 
 export default function Faixa() {
   return (

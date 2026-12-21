@@ -1,0 +1,17 @@
+// Fotografa os modelos do site em public/pecas/vista/{arte}.webp, com o mesmo tecido e a mesma luz do 3D. Uso: node estudos/fotos.mjs <pasta temporaria> [folha]
+import http from "node:http"; import fs from "node:fs"; import { stripTypeScriptTypes } from "node:module"; import { abre, z } from "./cdp.mjs";
+const [, , tmp, folha] = process.argv, artes = ["moletom-asfalto", "moletom-vinho", "moletom-ceu", "moletom-mato", "moletom-giz", "moletom-noite", "moletom-cimento", "moletom-terra", "camiseta-giz", "camiseta-noite", "camiseta-asfalto", "camiseta-cimento", "calca-anil", "calca-giz", "calca-asfalto", "jaqueta-indigo", "jaqueta-areia", "jaqueta-asfalto"];
+const html = `<!doctype html><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from "three";import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";import {tecido,texturas} from "/lib/tecido.ts";
+const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),s=new T.Scene(),L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),X=new T.TextureLoader(),M={};
+s.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.5;const l=new T.DirectionalLight("#fff",1.9);l.position.set(-3,4,5);s.add(l);
+window.foto=async(arte,giro,H)=>{const f=arte.split("-")[0];M[f]??=(await L.loadAsync("/public/pecas/"+f+".glb")).scene;const o=M[f],m=tecido(f,arte,await Promise.all(texturas(f,arte).map(u=>X.loadAsync("/public"+u))));o.traverse(x=>{if(x.isMesh)x.material=m});s.add(o);o.rotation.y=giro;
+const b=new T.Box3().setFromObject(o),w=b.max.x-b.min.x,W=giro?H:Math.round(w*H),c=new T.OrthographicCamera(giro?-.5:b.min.x,giro?.5:b.max.x,.5,-.5,-5,5);r.setSize(W,H,false);r.render(s,c);s.remove(o);m.dispose();return r.domElement.toDataURL("image/webp",.9)};window.pronto=1</script>`;
+const TIPO = { js: "text/javascript", ts: "text/javascript", webp: "image/webp", glb: "model/gltf-binary" };
+const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split("?")[0]); if (u === "/") return s.setHeader("content-type", "text/html"), s.end(html); try { let d = fs.readFileSync("." + u); const x = u.split(".").pop(); if (x === "ts") d = stripTypeScriptTypes(d.toString()); s.setHeader("content-type", TIPO[x] ?? "text/plain"); s.end(d); } catch { s.statusCode = 404; s.end(); } }).listen(3189, "127.0.0.1");
+const b = await abre(tmp, 9451); await b.ir("http://127.0.0.1:3189/", 300); for (let i = 0; i < 40 && !(await b.js("window.pronto")); i++) await z(150);
+const tira = async (a, g, h) => { const d = await b.js(`foto("${a}",${g},${h})`); if (!d?.startsWith?.("data:image/webp")) throw new Error(a + " " + d); return Buffer.from(d.split(",")[1], "base64"); };
+if (folha) for (const a of artes) for (const [i, g] of [0.45, 1.5, Math.PI + 0.35].entries()) fs.writeFileSync(`${tmp}/mod/f-${a}-${i}.webp`, await tira(a, g, 420));
+else fs.mkdirSync("public/pecas/vista", { recursive: true });
+for (const a of artes) fs.writeFileSync(folha ? `${tmp}/mod/f-${a}-f.webp` : `public/pecas/vista/${a}.webp`, await tira(a, 0, folha ? 420 : 1000));
+await b.fim(); srv.close(); process.exit(0);

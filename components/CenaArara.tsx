@@ -5,7 +5,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject }
 import * as THREE from "three";
 import { FAVORITOS, type Peca } from "@/lib/catalogo";
 import { BARRA, GANCHO, type Cabide, type Medida } from "./Favoritos";
-import { Aviso, Roupa } from "./Roupa";
+import { Aviso, Luz, Roupa } from "./Roupa";
 
 type Props = { cabides: Cabide[]; medida: RefObject<Medida>; desenhar: RefObject<((t: number) => void) | null>; aoCarregar: () => void };
 const FOV = 16, DE_LADO = 1.32, PERTO = 170;
@@ -24,7 +24,7 @@ function Suporte({ peca, tamanho }: { peca: Peca; tamanho: RefObject<THREE.Group
   return (
     <>
       <mesh geometry={gancho} castShadow><meshStandardMaterial color="#6d6f72" roughness={0.35} metalness={0.2} /></mesh>
-      <group ref={tamanho} position={[0, -GANCHO + 6, 0]}><mesh geometry={madeira} castShadow><meshStandardMaterial color="#c99a66" roughness={0.7} /></mesh></group>
+      <group ref={tamanho} position={[0, -GANCHO - 9, 0]}><mesh geometry={madeira} castShadow><meshStandardMaterial color="#c99a66" roughness={0.7} /></mesh></group>
     </>
   );
 }
@@ -63,14 +63,14 @@ function Pecas({ cabides, medida, desenhar }: Omit<Props, "aoCarregar">) {
 
   return (
     <>
-      <ambientLight intensity={1.35} />
-      <directionalLight ref={luz} position={[-420, 620, 1100]} intensity={1.8} castShadow shadow-mapSize={[2048, 2048]} shadow-radius={7} shadow-bias={-0.0006} />
+      <Luz sol={false} />
+      <directionalLight ref={luz} position={[-420, 620, 1100]} intensity={1.9} castShadow shadow-mapSize={[2048, 2048]} shadow-radius={7} shadow-bias={-0.0006} shadow-normalBias={1.5} />
       <mesh position={[0, 0, -120]} receiveShadow><planeGeometry args={[size.width * 1.4, size.height * 1.5]} /><shadowMaterial opacity={0.13} /></mesh>
       <mesh position={[0, size.height / 2 - BARRA - 4, 0]} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[5, 5, size.width * 1.2, 16]} /><meshStandardMaterial color="#3a3b3d" roughness={0.4} metalness={0.2} /></mesh>
       {FAVORITOS.map((p, i) => (
         <group key={p.id} ref={(o) => { cabide.current[i] = o; }}>
           <Suporte peca={p} tamanho={madeiras[i]} />
-          <group ref={(o) => { roupa.current[i] = o; }}><Roupa peca={p} sombra /></group>
+          <group ref={(o) => { roupa.current[i] = o; }}><Roupa peca={p} sombra leve /></group>
         </group>
       ))}
     </>

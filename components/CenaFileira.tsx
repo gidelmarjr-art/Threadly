@@ -43,7 +43,7 @@ function Pecas({ quadros, desenhar }: Omit<Props, "aoCarregar">) {
       o.scale.setScalar(q.a * altura(i) * (1 + perto.current[i] * 0.04));
     });
   });
-  return DESTAQUES.map((p, i) => <group key={p.id} ref={(o) => { grupos.current[i] = o; }} visible={false}><Roupa peca={p} /></group>);
+  return DESTAQUES.map((p, i) => <group key={p.id} ref={(o) => { grupos.current[i] = o; }} visible={false}><Roupa peca={p} leve /></group>);
 }
 
 export default function CenaFileira({ aoCarregar, ...resto }: Props) {

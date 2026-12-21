@@ -3,28 +3,28 @@ export type Forma = "moletom" | "camiseta" | "calca" | "jaqueta";
 
 export const FORMAS: Record<Forma, { nome: string; plural: string; razao: number; tamanhos: string[]; frase: string; materia: string; detalhe: string; frente: string; costas: string }> = {
   moletom: {
-    nome: "Moletom", plural: "Moletons", razao: 0.932, tamanhos: ["P", "M", "G", "GG"],
+    nome: "Moletom", plural: "Moletons", razao: 1.018, tamanhos: ["P", "M", "G", "GG"],
     frase: "Capuz largo, bolso canguru e ombro caído.",
     materia: "Moletom pesado de algodão, felpado por dentro.", detalhe: "Punhos e barra em ribana, que voltam ao lugar depois da lavagem.",
-    frente: "O bolso canguru é inteiro, com abertura inclinada dos dois lados.", costas: "As costas são lisas, com o capuz preso em curva e a barra em ribana.",
+    frente: "O bolso canguru é inteiro, com abertura inclinada dos dois lados.", costas: "O capuz cai para trás com volume, e o tecido dobra na altura da barra.",
   },
   camiseta: {
-    nome: "Camiseta", plural: "Camisetas", razao: 0.976, tamanhos: ["P", "M", "G", "GG"],
+    nome: "Camiseta", plural: "Camisetas", razao: 0.896, tamanhos: ["P", "M", "G", "GG"],
     frase: "Corte reto, manga até o cotovelo e gola firme.",
     materia: "Malha de algodão encorpada, que não marca.", detalhe: "Gola em ribana dupla e costura reforçada de ombro a ombro.",
-    frente: "A gola em ribana fica rente ao pescoço, e a manga desce até o cotovelo.", costas: "O pesponto duplo aparece na gola e na barra.",
+    frente: "A gola em ribana fica rente ao pescoço, e a manga desce até o cotovelo.", costas: "As costas são lisas, e a costura do ombro cai um pouco para o braço.",
   },
   calca: {
-    nome: "Calça", plural: "Calças", razao: 0.506, tamanhos: ["38", "40", "42", "44", "46"],
+    nome: "Calça", plural: "Calças", razao: 0.478, tamanhos: ["38", "40", "42", "44", "46"],
     frase: "Perna larga, cintura no lugar e barra que cai sobre o tênis.",
-    materia: "Jeans de algodão sem elastano.", detalhe: "Cinco bolsos, passantes largos e pesponto aparente.",
-    frente: "A lavagem marca a frente da perna, onde o jeans gasta de verdade.", costas: "Dois bolsos chapados e a pala em V, com pesponto duplo.",
+    materia: "Jeans de algodão sem elastano.", detalhe: "Bolsos fundos, botão de metal e pesponto aparente.",
+    frente: "O bolso é fundo e curvo, e a barra se acumula sobre o tênis.", costas: "Dois bolsos grandes abaixo da pala, com pesponto claro.",
   },
   jaqueta: {
-    nome: "Jaqueta", plural: "Jaquetas", razao: 0.929, tamanhos: ["P", "M", "G", "GG"],
-    frase: "Jaqueta jeans reta, com dois bolsos no peito.",
+    nome: "Jaqueta", plural: "Jaquetas", razao: 1.02, tamanhos: ["P", "M", "G", "GG"],
+    frase: "Jaqueta jeans reta, com quatro bolsos.",
     materia: "Sarja de algodão firme, que amacia com o uso.", detalhe: "Botões de metal, punho com regulagem e pesponto duplo.",
-    frente: "Dois bolsos com aba, botões de metal e recortes que descem até a barra.", costas: "A pala atravessa os ombros, e dois recortes afinam a cintura.",
+    frente: "Dois bolsos com aba no peito, dois inclinados embaixo e botões de metal.", costas: "A pala atravessa os ombros, e dois recortes afinam a cintura.",
   },
 };
 export const LISTA_FORMAS = Object.keys(FORMAS) as Forma[];
@@ -82,7 +82,7 @@ export const FAVORITOS = ["camiseta-giz", "moletom-ceu", "calca-anil", "moletom-
 export const completo = (x: Peca) => `${x.nome}, ${x.tom.toLowerCase()}`;
 export const acha = (id: string) => PECAS.find((x) => x.id === id);
 export const irmas = (forma: Forma) => PECAS.filter((x) => x.forma === forma);
-export const foto = (x: Peca) => `/pecas/frente/${x.arte}.webp`;
+export const foto = (x: Peca) => `/pecas/vista/${x.arte}.webp`;
 
 export const FRETE_GRATIS = 350, PARCELAS = 6, PIX = 0.05;
 export const reais = (v: number) => {
@@ -118,3 +118,11 @@ export const DUVIDAS = [
   ["Troca", "A peça veio com defeito. E agora?", "Escreva para a gente com uma foto. Enviamos outra peça ou devolvemos o valor, sem custo para você."],
 ] as const;
 export const EMAIL = "ajuda@threadly.example";
+
+/** A licença dos modelos pede crédito visível no site. */
+export const CREDITOS = [
+  ["moletom", "ShoyoX", "https://sketchfab.com/3d-models/hoodie-2c674228f1e946b5b8f508f8f818e130"],
+  ["camiseta", "ap-school", "https://sketchfab.com/3d-models/oversized-t-shirt-e6f9b60f58404ccaa40e8e3bdb4edc95"],
+  ["calça", "Roman Demichev", "https://sketchfab.com/3d-models/jnco-twin-cannon-baggy-jeans-024efe9c2b4345409e3b703ab7f565fc"],
+  ["jaqueta", "OsvaldoOrtega", "https://sketchfab.com/3d-models/modern-denim-jacket-588fedde7a0a4c5e8a9c6986fb110947"],
+] as const;

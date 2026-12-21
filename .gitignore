@@ -4,3 +4,6 @@ next-env.d.ts
 *.tsbuildinfo
 .taste-skill/
 .env*
+
+# modelos baixados, pesados demais para o git
+estudos/modelos/**/original.glb

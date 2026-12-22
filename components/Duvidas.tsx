@@ -1,24 +1,23 @@
-"use client";
+import Image from "next/image";
+import { DUVIDAS, EMAIL, FORMAS, PECAS, foto } from "@/lib/catalogo";
 
-import { useState } from "react";
-import { DUVIDAS, EMAIL } from "@/lib/catalogo";
-import { Seta } from "./Icones";
-
-const TEMAS = ["Todas", ...new Set(DUVIDAS.map((d) => d[0]))];
+const DOBRADAS = ["moletom-noite", "camiseta-giz", "moletom-vinho"].map((a) => PECAS.find((p) => p.arte === a)!);
 
 export default function Duvidas() {
-  const [tema, setTema] = useState("Todas");
   return (
-    <section id="duvidas" className="painel duvidas">
-      <div>
-        <h2>Suas dúvidas, <br />respondidas</h2>
-        <p>Não achou a sua? Escreva para <a href={`mailto:${EMAIL}?subject=D%C3%BAvida%20sobre%20a%20Threadly`}>{EMAIL}</a>.</p>
+    <section id="duvidas" className="duvidas">
+      <div className="duvidas-lado">
+        <h2 className="titulo">Antes de você <em>comprar.</em></h2>
+        <p>Não achou a sua dúvida? Escreva para <a href={`mailto:${EMAIL}?subject=D%C3%BAvida%20sobre%20a%20Threadly`}>{EMAIL}</a>.</p>
+        <div className="duvidas-pilha" aria-hidden="true">{DOBRADAS.map((p) => <Image key={p.id} src={foto(p)} alt="" width={Math.round(900 * FORMAS[p.forma].razao)} height={900} sizes="260px" />)}</div>
       </div>
-      <div>
-        <div className="temas" role="group" aria-label="Filtrar por assunto">
-          {TEMAS.map((t) => <button key={t} type="button" aria-pressed={tema === t} onClick={() => setTema(t)}>{t}</button>)}
-        </div>
-        {DUVIDAS.map(([t, p, r]) => <details key={p} hidden={tema !== "Todas" && tema !== t}><summary>{p}<Seta /></summary><p>{r}</p></details>)}
+      <div className="duvidas-lista">
+        {DUVIDAS.map(([, p, r], i) => (
+          <details key={p} open={i === 0}>
+            <summary>{p}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></summary>
+            <p>{r}</p>
+          </details>
+        ))}
       </div>
     </section>
   );

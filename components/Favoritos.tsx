@@ -129,7 +129,7 @@ export default function Favoritos() {
 
   return (
     <section id="favoritos" className="favoritos" aria-labelledby="favoritos-titulo">
-      <h2 id="favoritos-titulo">Os favoritos da casa</h2>
+      <h2 id="favoritos-titulo" className="titulo">Os favoritos <em>da casa.</em></h2>
       <div ref={palco} className="arara" role="group" aria-label="Arara com dez peças" data-pronta={pronta} onKeyDown={teclas} onFocus={() => { estado.current.mexeu = true; }}>
         {FAVORITOS.map((x, i) => (
           <button key={x.id} ref={(el) => { botoes.current[i] = el; }} type="button" tabIndex={i === ativa ? 0 : -1} data-ativa={i === ativa} data-solta={i === ativa && solta}

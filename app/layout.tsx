@@ -7,7 +7,7 @@ import { ProvedorSacola } from "@/components/Sacola";
 import Topo from "@/components/Topo";
 import "./globals.css";
 
-const titulo = Newsreader({ subsets: ["latin"], axes: ["opsz"], variable: "--fonte-titulo", display: "swap" });
+const titulo = Newsreader({ style: ["normal", "italic"], subsets: ["latin"], axes: ["opsz"], variable: "--fonte-titulo", display: "swap" });
 const texto = Hanken_Grotesk({ subsets: ["latin"], variable: "--fonte-texto", display: "swap" });
 
 const dominio = process.env.VERCEL_PROJECT_PRODUCTION_URL;

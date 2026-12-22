@@ -8,7 +8,7 @@ import { useQuadros } from "@/lib/rolagem";
 
 const VEZES = [0, 1, 2, 3];
 
-/** Cinco letreiros que correm com a rolagem: quanto mais rápido a página anda, mais rápido eles passam. */
+/** Cinco letreiros que correm com a rolagem: quanto mais rápido a página anda, mais rápido eles passam. O mouse traz a foto da marca. */
 export default function Marcas() {
   const secao = useRef<HTMLElement>(null), fitas = useRef<(HTMLSpanElement | null)[]>([]);
   const y = useRef<number | null>(null), vel = useRef(0), pos = useRef(LISTA_MARCAS.map((_, i) => i * -90));
@@ -30,14 +30,16 @@ export default function Marcas() {
       {LISTA_MARCAS.map((m, i) => {
         const l = PECAS.filter((p) => p.marca === m);
         return (
-          <Link key={m} href={`/loja?marca=${m}`} aria-label={`${MARCAS[m].nome}, ${l.length} peças`}>
+          <Link key={m} href={`/loja?marca=${m}`} aria-label={`${MARCAS[m].nome}, ${l.length} peças`} onPointerMove={(e) => e.currentTarget.style.setProperty("--mx", `${e.clientX}px`)}>
             <span ref={(el) => { fitas.current[i] = el; }} className="marcas-fita" aria-hidden="true">
               {VEZES.map((v) => (
                 <span key={v}>
-                  {[0, 1].map((k) => { const p = l[k % l.length]; return <span key={k} className="marcas-item"><b className="forte">{MARCAS[m].nome}</b><Image src={foto(p)} alt="" width={Math.round(1000 * FORMAS[p.forma].razao)} height={1000} sizes="200px" /></span>; })}
+                  <span className="marcas-item"><b className="forte">{MARCAS[m].nome}</b><Image src={foto(l[0])} alt="" width={Math.round(1000 * FORMAS[l[0].forma].razao)} height={1000} sizes="200px" /></span>
+                  <span className="marcas-item"><b className="forte">{MARCAS[m].nome}</b><Image className="marcas-rua" src={`/campanha/rua-${m}.webp`} alt="" width={640} height={800} sizes="340px" /></span>
                 </span>
               ))}
             </span>
+            <span className="marcas-foto" aria-hidden="true"><Image src={`/campanha/rua-${m}.webp`} alt="" width={640} height={800} sizes="340px" /></span>
           </Link>
         );
       })}

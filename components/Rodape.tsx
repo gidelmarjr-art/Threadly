@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CREDITOS, EMAIL, FORMAS, LISTA_FORMAS, LISTA_MARCAS, MARCAS } from "@/lib/catalogo";
+import { CREDITOS, EMAIL, FOTOS, FORMAS, LISTA_FORMAS, LISTA_MARCAS, MARCAS } from "@/lib/catalogo";
 
 export default function Rodape() {
   return (
@@ -12,8 +12,9 @@ export default function Rodape() {
       </div>
       <p className="rodape-nome" aria-hidden="true">Threadly</p>
       <div className="rodape-base">
-        <p>Loja fictícia, criada para portfólio. As peças, os preços e o estoque não são reais, e nenhuma compra é cobrada. Os nomes das marcas pertencem aos seus donos, e a Threadly não tem vínculo com eles.</p>
+        <p>Loja fictícia, criada para portfólio. As peças, os preços e o estoque não são reais, e nenhuma compra é cobrada. Os nomes das marcas pertencem aos seus donos, e a Threadly não tem vínculo com eles nem com as pessoas das fotos.</p>
         <p>Modelos 3D adaptados, com licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br">CC BY 4.0</a>: {CREDITOS.map(([peca, autor, link], i) => <span key={link}>{i > 0 && ", "}<a href={link}>{peca}</a> de {autor}</span>)}. Mudamos cores, caimento e tamanho dos arquivos.</p>
+        <p>Fotos do <a href="https://unsplash.com/license">Unsplash</a>: {FOTOS.map(([autor, id], i) => <span key={id}>{i > 0 && ", "}<a href={`https://unsplash.com/photos/${id}`}>{autor}</a></span>)}.</p>
       </div>
     </footer>
   );

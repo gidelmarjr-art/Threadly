@@ -120,6 +120,13 @@ export const DUVIDAS = [
 ] as const;
 export const EMAIL = "ajuda@threadly.example";
 
+/** Fotos de rua, com a licença gratuita do Unsplash: https://unsplash.com/license */
+export const FOTOS = [
+  ["Rathish Gandhi", "6LOuMosDjyg"], ["Mark Broadhead", "3CH1nBz3UZM"], ["Project 290", "PTorAkUcYHg"], ["Jadon Johnson", "mDNnBckB6Gk"],
+  ["Santosh Verma", "i49yJtWD57w"], ["Evelyn Céspedes", "QLSov-QKfWM"], ["Pedram Normohamadian", "M3-eH4_UNpQ"], ["Alberto Martinez Lasheras", "iquNWmVtsVg"],
+  ["Artem Mihailov", "Rg0LrcFK_NQ"], ["Mike Von", "QkoDQUBjMKk"], ["Nijwam Swargiary", "fk4e0R8Xw9I"], ["Bruno van der Kraan", "0okbWNBDip8"],
+] as const;
+
 /** A licença dos modelos pede crédito visível no site. */
 export const CREDITOS = [
   ["moletom", "ShoyoX", "https://sketchfab.com/3d-models/hoodie-2c674228f1e946b5b8f508f8f818e130"],

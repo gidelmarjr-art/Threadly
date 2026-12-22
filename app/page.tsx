@@ -16,7 +16,7 @@ export default function Inicio() {
       <Hero />
       <Faixa />
       <Vitrine />
-      <Campanha imagem="/campanha/uniforme.webp" alt="Cinco moletons lado a lado em um fundo laranja" linhas={["Moletom", "é uniforme"]} texto="Oito cores, quatro marcas e o mesmo capuz largo." links={[{ nome: "Ver moletons", href: "/loja?peca=moletom" }, { nome: "Ver tudo", href: "/loja" }]} />
+      <Campanha imagem="/campanha/rua-uniforme.webp" alt="Quatro pessoas de costas, com o capuz do moletom na cabeça, olhando para as montanhas" foco="62% 50%" linhas={["Moletom", "é uniforme"]} texto="Oito cores, quatro marcas e o mesmo capuz largo." links={[{ nome: "Ver moletons", href: "/loja?peca=moletom" }, { nome: "Ver tudo", href: "/loja" }]} />
       <Categorias />
       <Lancamento />
       <Look />

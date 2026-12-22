@@ -16,7 +16,7 @@ export default function Campanha({ imagem, alt, linhas, texto, links, foco = "72
     const abre = trecho(chegada * 0.45 + preso * 0.55, 0.22, 0.78);
     s.setProperty("--y", `${((1 - abre) * 16).toFixed(2)}%`); s.setProperty("--x", `${((1 - abre) * 24).toFixed(2)}%`);
     s.setProperty("--zoom", (1.28 - abre * 0.28).toFixed(4));
-    palco.current.toggleAttribute("data-fechada", abre < 0.72);
+    palco.current.toggleAttribute("data-fechada", abre < 0.93);
   });
   return (
     <section ref={secao} className="campanha" aria-label={linhas.join(" ")}>

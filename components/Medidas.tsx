@@ -21,7 +21,7 @@ export default function Medidas() {
   return (
     <section id="medidas" className="medidas">
       <div>
-        <h2 className="titulo">Descubra <em>o seu tamanho.</em></h2>
+        <h2 className="forte">Ache o seu tamanho</h2>
         <ol>{PASSOS[parte].map((x) => <li key={x}>{x}</li>)}</ol>
       </div>
       <div className="medidor">

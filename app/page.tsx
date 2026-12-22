@@ -1,25 +1,29 @@
-import Curva from "@/components/Curva";
+import Campanha from "@/components/Campanha";
+import Categorias from "@/components/Categorias";
 import Duvidas from "@/components/Duvidas";
 import Faixa from "@/components/Faixa";
-import Favoritos from "@/components/Favoritos";
 import Hero from "@/components/Hero";
+import Lancamento from "@/components/Lancamento";
+import Look from "@/components/Look";
+import Marcas from "@/components/Marcas";
 import Medidas from "@/components/Medidas";
-import Orbita from "@/components/Orbita";
-import Passos from "@/components/Passos";
-import Varal from "@/components/Varal";
+import Servicos from "@/components/Servicos";
+import Vitrine from "@/components/Vitrine";
 
 export default function Inicio() {
   return (
     <main>
       <Hero />
       <Faixa />
-      <Favoritos />
-      <Orbita />
-      <Passos />
-      <Curva />
+      <Vitrine />
+      <Campanha imagem="/campanha/uniforme.webp" alt="Cinco moletons lado a lado em um fundo laranja" linhas={["Moletom", "é uniforme"]} texto="Oito cores, quatro marcas e o mesmo capuz largo." links={[{ nome: "Ver moletons", href: "/loja?peca=moletom" }, { nome: "Ver tudo", href: "/loja" }]} />
+      <Categorias />
+      <Lancamento />
+      <Look />
+      <Marcas />
       <Medidas />
+      <Servicos />
       <Duvidas />
-      <Varal />
     </main>
   );
 }

@@ -83,6 +83,7 @@ export const completo = (x: Peca) => `${x.nome}, ${x.tom.toLowerCase()}`;
 export const acha = (id: string) => PECAS.find((x) => x.id === id);
 export const irmas = (forma: Forma) => PECAS.filter((x) => x.forma === forma);
 export const foto = (x: Peca) => `/pecas/vista/${x.arte}.webp`;
+export const costas = (x: Peca) => `/pecas/costas/${x.arte}.webp`;
 
 export const FRETE_GRATIS = 350, PARCELAS = 6, PIX = 0.05;
 export const reais = (v: number) => {

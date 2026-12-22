@@ -1,17 +1,12 @@
 import Link from "next/link";
 import Fileira from "./Fileira";
+import Titulo from "./Titulo";
 
 export default function Hero() {
   return (
     <section className="hero">
       <div className="hero-texto">
-        <h1>
-          <span className="linha"><span>As marcas da rua,</span></span>
-          <span className="linha" style={{ "--d": "80ms" }}><span>
-            na mesma <span className="bordado">arara
-              <svg viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength={1} d="M3 10C48 3 96 2 134 5s58 5 83 1" /></svg>
-            </span></span></span>
-        </h1>
+        <Titulo />
         <p className="hero-sobe" style={{ "--d": "220ms" }}>Nike, adidas, Puma, Vans e Levi’s para ver em 3D, de frente e de costas.</p>
         <div className="hero-sobe hero-acoes" style={{ "--d": "300ms" }}>
           <Link className="botao" href="/loja">Ver a loja</Link>

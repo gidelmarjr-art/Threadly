@@ -45,7 +45,7 @@ export default function Fileira() {
     const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (calmo) setPausada(true);
     let larg = 0, alt = 0, total = 0, base: number[] = [], larguras: number[] = [];
-    let desloc = 0, vel = 0, antes = 0, t = calmo ? 9 : 0, quadro = 0, vista = true, foiAberta = false;
+    let desloc = 0, vel = 0, antes = 0, t = calmo ? 9 : 0, quadro = 0, vista = true, foiAberta = false, pousando = false;
     let sobre = false, foco = false, arrasto: { id: number; x: number; t: number } | null = null, andou = 0;
 
     const medir = () => {
@@ -55,8 +55,9 @@ export default function Fileira() {
     };
     const passo = (agora: number) => {
       const dt = Math.min((agora - (antes || agora)) / 1000, foiAberta ? 0.05 : 0.12); antes = agora;
-      // Enquanto a abertura cobre a tela, a entrada espera.
-      if (document.documentElement.dataset.abertura !== "aberta") t += dt;
+      // Com a abertura na tela, a esteira espera parada, já no lugar onde as peças vão pousar.
+      const abertura = document.documentElement.dataset.abertura;
+      if (abertura === "aberta" || abertura === "saindo") pousando = true; else t = pousando ? 9 : t + dt;
       if (t > 1.6 && !foiAberta) { foiAberta = true; setAberta(true); }
       if (foiAberta && !arrasto) {
         const alvo = pausa.current || sobre || foco ? 0 : -VELOCIDADE;
@@ -70,10 +71,10 @@ export default function Fileira() {
         const li = itens.current[i], q = quadros[i];
         if (!li) return;
         let y = 0;
-        if (!foiAberta) {
-          const atraso = 0.1 + limita((x + larguras[i] / 2) / larg) * 0.6;
-          y = (1 - sobe(limita((t - atraso) / 0.7))) * 70;
-          li.style.setProperty("--corte", `${((1 - abre(limita((t - atraso - 0.12) / 0.75))) * 100).toFixed(2)}%`);
+        if (!foiAberta || pousando) {
+          const e = pousando ? 9 : t, atraso = 0.1 + limita((x + larguras[i] / 2) / larg) * 0.6;
+          y = (1 - sobe(limita((e - atraso) / 0.7))) * 70;
+          li.style.setProperty("--corte", `${((1 - abre(limita((e - atraso - 0.12) / 0.75))) * 100).toFixed(2)}%`);
         }
         li.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
         q.x = x; q.y = y; q.l = larguras[i]; q.a = alt; q.visivel = x > -larguras[i] - 40 && x < larg + 40;

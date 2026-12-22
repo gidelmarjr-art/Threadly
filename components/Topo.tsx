@@ -19,9 +19,7 @@ export default function Topo() {
   // Some ao descer e volta ao subir, para as peças terem a tela toda.
   useEffect(() => {
     let antes = scrollY;
-    const rolar = () => { const y = scrollY; if (Math.abs(y - antes) < 6) return;
-      // A abertura, enquanto existe, fica acima do topo e não conta como rolagem.
-      setLonge(y > antes && y > 160 + (document.querySelector<HTMLElement>(".abertura")?.offsetHeight ?? 0)); antes = y; };
+    const rolar = () => { const y = scrollY; if (Math.abs(y - antes) < 6) return; setLonge(y > antes && y > 160); antes = y; };
     const fora = (e: PointerEvent) => { if (lista.current?.open && !lista.current.contains(e.target as Node)) lista.current.open = false; };
     addEventListener("scroll", rolar, { passive: true }); addEventListener("pointerdown", fora);
     return () => { removeEventListener("scroll", rolar); removeEventListener("pointerdown", fora); };

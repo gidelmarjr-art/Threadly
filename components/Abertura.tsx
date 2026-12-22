@@ -5,139 +5,135 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { FORMAS, PECAS, foto } from "@/lib/catalogo";
-import { Flecha } from "./Icones";
 
-const NOME = [..."Threadly"], MEIO = 4;
-/** A ordem alterna cores e formas. O fundo laranja fica de fora porque sumiria na cortina. */
-const PILHA = [1, 3, 5, 6, 7, 8, 9, 2, 4].map((i) => PECAS[i]);
-/** Quanto cada foto sai do centro, em % do próprio tamanho. A última fica reta, por cima. */
-const DESVIO = [[-5, 4], [6, -5], [-7, -3], [4, 6], [7, 2], [-4, -6], [-6, 5], [4, -3], [0, 0]];
-const DURACAO = 2.1; // segundos
-const limita = (v: number) => Math.min(1, Math.max(0, v));
-const sobe = (t: number) => 1 - (1 - t) ** 3;
+/** As mesmas peças da esteira, das que ficam perto do centro para fora. Cada uma pousa no próprio cartão. */
+const PECAS_SOLTAS = [0, 1, 9, 2, 8, 3, 7];
+/** Onde cada peça para depois de estourar: distância do centro, em % da tela, o giro e o tamanho. */
+const LUGAR = [[1, 31, -5, 1], [27, 28, 8, 1], [-27, 29, -9, 1], [30, -28, -7, 1], [-30, -27, 7, 1], [0, -32, 5, 1], [-40, 1, -12, 0.78]];
+const VOA = "cubic-bezier(0.65, 0, 0.2, 1)", SAI = "cubic-bezier(0.16, 1, 0.3, 1)";
+/** Em milissegundos: quando cada momento começa. */
+const T = { linha: 350, estouro: 850, nome: 900, traco: 1500, saida: 2450 };
 
-/**
- * Roda antes da primeira pintura: quem recarrega no meio da página, chega por âncora ou pede menos movimento não vê a abertura.
- * Com ela na tela, o navegador não restaura a rolagem: ele voltaria para o elemento que estava no topo e pularia a abertura.
- */
-const ANTES = `(()=>{let v="aberta";try{const n=performance.getEntriesByType("navigation")[0]?.type;if(location.hash||matchMedia("(prefers-reduced-motion: reduce)").matches||n==="back_forward"||(n==="reload"&&sessionStorage.getItem("abertura")==="vista"))v="fora"}catch{}if(v==="aberta")history.scrollRestoration="manual";document.documentElement.dataset.abertura=v})()`;
+/** Roda antes da primeira pintura: quem recarrega no meio da página, chega por âncora ou pede menos movimento não vê a abertura. */
+const ANTES = `(()=>{let v="aberta";try{const n=performance.getEntriesByType("navigation")[0]?.type;if(location.hash||matchMedia("(prefers-reduced-motion: reduce)").matches||n==="back_forward"||(n==="reload"&&sessionStorage.getItem("abertura")==="vista"))v="fora"}catch{}document.documentElement.dataset.abertura=v})()`;
 
 /**
- * As letras sobem e as peças se empilham no meio do nome. A rolagem desfaz tudo ao contrário e a cortina sobe.
- * Só toca ao abrir o site na página inicial. Depois de passar, sai da página sem mexer no que está na tela.
+ * A agulha e a linha do logo se desenham, o nome aparece e as roupas estouram em volta.
+ * Depois o logo voa para o topo e cada roupa pousa no seu cartão da esteira. Qualquer gesto adianta a cena.
  */
 export default function Abertura() {
   const inicial = usePathname() === "/";
   const [viva, setViva] = useState(inicial);
   if (viva && !inicial) setViva(false);
-  const caixa = useRef<HTMLElement>(null), palco = useRef<HTMLDivElement>(null);
-  const letras = useRef<(HTMLSpanElement | null)[]>([]), fotos = useRef<(HTMLSpanElement | null)[]>([]), conta = useRef<HTMLSpanElement>(null);
+  const caixa = useRef<HTMLDivElement>(null), marca = useRef<HTMLDivElement>(null);
+  const pecas = useRef<(HTMLImageElement | null)[]>([]);
 
   useEffect(() => {
-    const raiz = document.documentElement, el = caixa.current, tela = palco.current;
-    if (!viva || !el || !tela || raiz.dataset.abertura === "fora") {
+    const raiz = document.documentElement, el = caixa.current, logo = marca.current;
+    if (!viva || !el || !logo || raiz.dataset.abertura === "fora" || scrollY > 40) {
       delete raiz.dataset.abertura;
       setViva(false);
       return;
     }
-    raiz.dataset.abertura ??= "aberta";
-    history.scrollRestoration = "manual";
-    if (scrollY && performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload")) scrollTo({ top: 0, behavior: "instant" });
-    let quadro = 0, antes = 0, tempo = 0, pos = 0, parado = 0, tocando = false;
-
-    const desenhar = () => {
-      letras.current.forEach((l, i) => {
-        if (l) l.style.transform = `translateY(${((1 - sobe(limita((pos - i * 0.095) / 0.3))) * 140).toFixed(2)}%)`;
-      });
-      let vistas = 0;
-      fotos.current.forEach((f, i) => {
-        if (!f) return;
-        const p = sobe(limita((pos - 0.06 - i * 0.085) / 0.07));
-        if (p > 0.5) vistas = i + 1;
-        f.style.opacity = p > 0 ? "1" : "0";
-        f.style.transform = `translate(${DESVIO[i][0]}%, ${DESVIO[i][1]}%) scale(${(0.72 + p * 0.28).toFixed(3)})`;
-      });
-      if (conta.current) conta.current.textContent = String(Math.round((vistas / PILHA.length) * PECAS.length));
+    raiz.dataset.abertura = "aberta";
+    let acabou = false, pressa = false;
+    const cenas: Animation[] = [];
+    const anima = (alvo: Element | null | undefined, quadros: Keyframe[], opcoes: KeyframeAnimationOptions) => {
+      const a = alvo?.animate(quadros, { fill: "both", ...opcoes });
+      if (a) { if (pressa) a.updatePlaybackRate(4); cenas.push(a); }
+      return a;
     };
-    const passo = (agora: number) => {
-      const dt = Math.min((agora - (antes || agora)) / 1000, 0.05); antes = agora;
-      tempo = Math.min(1, tempo + dt / DURACAO);
-      const rolado = limita(scrollY / Math.max(1, (el.offsetHeight - tela.offsetHeight) * 0.94));
-      const alvo = Math.min(tempo, 1 - rolado);
-      // Na entrada segue o relógio; na rolagem segue a mão, com um leve amortecimento.
-      pos = rolado ? pos + (alvo - pos) * (1 - Math.exp(-16 * dt)) : tempo < 1 ? Math.max(pos, alvo) : pos + (alvo - pos) * (1 - Math.exp(-16 * dt));
-      if (Math.abs(alvo - pos) < 0.0015) pos = alvo;
-      desenhar();
-      quadro = tempo < 1 || pos !== alvo ? requestAnimationFrame(passo) : 0;
-    };
-    const ligar = () => { if (!quadro) { antes = 0; quadro = requestAnimationFrame(passo); } };
+    const pose = (i: number) => `translate(${(LUGAR[i][0] / 100) * el.clientWidth}px, ${(LUGAR[i][1] / 100) * el.clientHeight}px)`;
 
-    /** Tira a abertura e desconta a altura dela, para nada pular na tela. */
-    const sair = () => {
-      const altura = el.offsetHeight;
-      if (tocando || scrollY < altura - 2) return;
-      const y = scrollY - altura;
-      raiz.style.overflowAnchor = "none";
+    const fim = () => {
+      if (acabou) return;
+      acabou = true;
       delete raiz.dataset.abertura;
-      history.scrollRestoration = "auto";
       flushSync(() => setViva(false));
-      scrollTo({ top: Math.max(0, y), behavior: "instant" });
-      requestAnimationFrame(() => requestAnimationFrame(() => { raiz.style.overflowAnchor = ""; }));
     };
-    const rolar = () => {
-      ligar();
-      // A loja começa a entrar quando ocupa um terço da tela.
-      if (el.getBoundingClientRect().bottom < innerHeight * 0.66) raiz.dataset.abertura = "subindo";
-      clearTimeout(parado); parado = window.setTimeout(sair, 160);
+    const sair = () => {
+      if (acabou) return;
+      raiz.dataset.abertura = "saindo";
+      const tela = el.getBoundingClientRect(), cx = tela.left + tela.width / 2, cy = tela.top + tela.height / 2;
+      anima(el.querySelector(".abertura-fundo"), [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-out" });
+      const destino = document.querySelector(".topo .marca")?.getBoundingClientRect(), de = logo.getBoundingClientRect();
+      if (destino) anima(logo, [{ transform: "none" }, {
+        transform: `translate(${destino.left + destino.width / 2 - de.left - de.width / 2}px, ${destino.top + destino.height / 2 - de.top - de.height / 2}px) scale(${destino.width / de.width})`,
+      }], { duration: 800, easing: VOA });
+      const cartoes = document.querySelectorAll(".esteira li img");
+      const voos = PECAS_SOLTAS.map((n, i) => {
+        const img = pecas.current[i], r = cartoes[n]?.getBoundingClientRect();
+        if (!img || !r || getComputedStyle(img).opacity === "0") return;
+        return anima(img, [{ transform: getComputedStyle(img).transform }, {
+          transform: `translate(${r.left + r.width / 2 - cx}px, ${r.top + r.height / 2 - cy}px) scale(${r.height / img.offsetHeight})`,
+        }], { duration: 850, delay: i * 35, easing: VOA })?.finished;
+      });
+      Promise.all(voos).then(fim, () => {});
     };
-    const toca = () => { tocando = true; };
-    const larga = (e: TouchEvent) => { tocando = e.touches.length > 0; if (!tocando) rolar(); };
+    const comecar = () => {
+      if (acabou) return;
+      anima(el.querySelector(".abertura-agulha"), [{ transform: "translateY(-160%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 520, easing: SAI });
+      anima(el.querySelector(".abertura-linha"), [{ strokeDashoffset: 1.1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 560, delay: T.linha, easing: VOA });
+      anima(el.querySelector(".abertura-nome"), [{ clipPath: "inset(-20% 100% -30% 0)" }, { clipPath: "inset(-20% -5% -30% 0)" }], { duration: 620, delay: T.nome, easing: VOA });
+      anima(el.querySelector(".abertura-risco"), [
+        { clipPath: "inset(-200% 103% -200% -3%)", easing: VOA }, { clipPath: "inset(-200% -3% -200% -3%)", offset: 0.5 }, { clipPath: "inset(-200% -3% -200% -3%)", offset: 0.55, easing: VOA }, { clipPath: "inset(-200% -3% -200% 103%)" },
+      ], { duration: 950, delay: T.traco });
+      pecas.current.forEach((img, i) => {
+        const g = LUGAR[i][2], k = LUGAR[i][3];
+        // Em tela estreita, a peça da lateral cobriria o nome: ela fica de fora.
+        if (k < 1 && el.clientWidth < 860) return;
+        // Estoura até o lugar e continua girando devagar, para a cena não congelar.
+        anima(img, [
+          { transform: "translate(0, 0) scale(0.1) rotate(0deg)", opacity: 0, easing: "cubic-bezier(0.2, 1.35, 0.4, 1)" },
+          { opacity: 1, offset: 0.12 },
+          { transform: `${pose(i)} scale(${k}) rotate(${g}deg)`, opacity: 1, offset: 0.48, easing: "linear" },
+          { transform: `${pose(i)} scale(${k}) rotate(${g * 1.6}deg)`, opacity: 1 },
+        ], { duration: T.saida - T.estouro - i * 45, delay: T.estouro + i * 45 });
+      });
+      anima(el, [{ opacity: 1 }, { opacity: 1 }], { duration: T.saida })?.finished.then(sair, () => {});
+    };
+    const adianta = () => { if (pressa) return; pressa = true; cenas.forEach((a) => { if (a.playState === "running") a.updatePlaybackRate(4); }); };
 
-    addEventListener("scroll", rolar, { passive: true }); addEventListener("resize", ligar);
-    addEventListener("touchstart", toca, { passive: true }); addEventListener("touchend", larga); addEventListener("touchcancel", larga);
-    if (scrollY) rolar(); else ligar();
+    // Espera as fotos e a fonte, mas nunca mais que um instante.
+    const prontas = Promise.allSettled([document.fonts.ready, ...pecas.current.map((p) => p?.decode())]);
+    const limite = new Promise((r) => setTimeout(r, 900));
+    Promise.race([prontas, limite]).then(comecar);
+
+    const gestos = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    gestos.forEach((g) => addEventListener(g, adianta, { passive: true }));
     return () => {
-      cancelAnimationFrame(quadro); clearTimeout(parado); delete raiz.dataset.abertura; history.scrollRestoration = "auto";
-      removeEventListener("scroll", rolar); removeEventListener("resize", ligar);
-      removeEventListener("touchstart", toca); removeEventListener("touchend", larga); removeEventListener("touchcancel", larga);
+      acabou = true;
+      gestos.forEach((g) => removeEventListener(g, adianta));
+      cenas.forEach((a) => a.cancel());
+      delete raiz.dataset.abertura;
     };
   }, [viva]);
 
+  // Recarregar no topo repete a abertura; no meio da página, não.
   useEffect(() => {
-    // Quem sai no topo vê a abertura de novo ao recarregar. O aviso ao navegador precisa partir daqui: na página nova já é tarde.
-    const guarda = () => {
-      const vista = !caixa.current && scrollY > 40;
-      if (!vista && location.pathname === "/") history.scrollRestoration = "manual";
-      try { sessionStorage.setItem("abertura", vista ? "vista" : ""); } catch {}
-    };
-    const volta = () => { if (!caixa.current) history.scrollRestoration = "auto"; };
-    addEventListener("beforeunload", guarda); addEventListener("pagehide", guarda); addEventListener("pageshow", volta);
-    return () => { removeEventListener("beforeunload", guarda); removeEventListener("pagehide", guarda); removeEventListener("pageshow", volta); };
+    const guarda = () => { try { sessionStorage.setItem("abertura", scrollY > 40 ? "vista" : ""); } catch {} };
+    addEventListener("beforeunload", guarda); addEventListener("pagehide", guarda);
+    return () => { removeEventListener("beforeunload", guarda); removeEventListener("pagehide", guarda); };
   }, []);
 
   if (!viva) return null;
   return (
-    <section ref={caixa} className="abertura" aria-label="Abertura">
+    <div ref={caixa} className="abertura" aria-hidden="true">
       <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: ANTES }} />
       <noscript><style>{".abertura{display:none}"}</style></noscript>
-      <div ref={palco} className="abertura-palco">
-        <button type="button" className="abertura-pular" onClick={() => scrollTo({ top: caixa.current?.offsetHeight ?? 0, behavior: "smooth" })}>Pular abertura <Flecha /></button>
-        <div className="abertura-marca" aria-hidden="true">
-          <div className="abertura-nome">
-            {NOME.slice(0, MEIO).map((l, i) => <span key={i} ref={(e) => { letras.current[i] = e; }}>{l}</span>)}
-            <div className="abertura-pilha">
-              {PILHA.map((p, i) => (
-                <span key={p.id} ref={(e) => { fotos.current[i] = e; }} style={{ background: p.fundo }}>
-                  <Image src={foto(p)} alt="" width={Math.round(900 * FORMAS[p.forma].razao)} height={900} sizes="20vw" loading="eager" />
-                </span>
-              ))}
-            </div>
-            {NOME.slice(MEIO).map((l, i) => <span key={i} ref={(e) => { letras.current[MEIO + i] = e; }}>{l}</span>)}
-          </div>
-          <p className="abertura-conta"><span ref={conta}>0</span> peças</p>
-        </div>
-        <p className="abertura-role" aria-hidden="true">Role para entrar <Flecha /></p>
+      <div className="abertura-fundo" />
+      {PECAS_SOLTAS.map((n, i) => {
+        const p = PECAS[n], razao = FORMAS[p.forma].razao;
+        return <Image key={p.id} ref={(e) => { pecas.current[i] = e; }} className="abertura-peca" src={foto(p)} alt="" width={Math.round(900 * razao)} height={900} sizes="40vh" loading="eager" style={{ "--razao": razao }} />;
+      })}
+      <div ref={marca} className="abertura-marca">
+        <svg viewBox="0 0 32 32">
+          <path className="abertura-agulha" fill="currentColor" fillRule="evenodd" d="M16 0c2.100 0 3 1.700 3 4.200 0 9.300-1.300 19-3 27.800-1.700-8.800-3-18.500-3-27.800C13 1.700 13.900 0 16 0Zm0 2.700c-.7 0-1 .6-1 1.500v8.300c0 .9.300 1.500 1 1.500s1-.6 1-1.500V4.200c0-.9-.3-1.500-1-1.500Z" />
+          <path className="abertura-linha" pathLength={1} fill="none" stroke="currentColor" strokeWidth="2.9" strokeLinecap="round" d="M1.800 11.500C4.500 5 10 4.300 16 8.300s11.500 3.300 14.200-3.300" />
+        </svg>
+        <span className="abertura-nome">Threadly</span>
+        <svg className="abertura-risco" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M3 10C48 3 96 2 134 5s58 5 83 1" /></svg>
       </div>
-    </section>
+    </div>
   );
 }

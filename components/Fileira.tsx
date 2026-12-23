@@ -4,20 +4,28 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FORMAS, PECAS, foto, reais } from "@/lib/catalogo";
+import { FORMAS, PECAS, completo, foto, reais, type Peca } from "@/lib/catalogo";
 
 const CenaFileira = dynamic(() => import("./CenaFileira"), { ssr: false });
 
 /** Onde cada cartão está neste quadro, em pixels. A cena 3D lê daqui. */
 export type Quadro = { x: number; y: number; l: number; a: number; visivel: boolean; perto: boolean };
-export const DESTAQUES = PECAS.slice(0, 10);
-const LARGO = new Set([1, 4, 6, 9]);
-export const proporcao = (i: number) => (LARGO.has(i) ? 1 : 0.8);
+type Item = { peca: Peca } | { peca?: undefined; rua: string; nome: string; link: string };
+const daPeca = (arte: string): Item => ({ peca: PECAS.find((p) => p.arte === arte)! });
+const daRua = (rua: string, nome: string, link: string): Item => ({ rua, nome, link });
+/** Foto de rua e peça em 3D se alternam: a foto é larga e alta, a peça é menor. O primeiro item começa no centro. */
+export const ITENS: Item[] = [
+  daRua("adidas", "adidas", "/loja?marca=adidas"), daPeca("moletom-asfalto"), daRua("vans", "Vans", "/loja?marca=vans"), daPeca("calca-giz"),
+  daRua("levis", "Levi’s", "/loja?marca=levis"), daPeca("camiseta-giz"), daRua("nike", "Nike", "/loja?marca=nike"), daPeca("moletom-mato"),
+  daRua("puma", "Puma", "/loja?marca=puma"), daPeca("calca-anil"), daRua("jaqueta", "Jaquetas", "/loja?peca=jaqueta"), daPeca("jaqueta-indigo"),
+];
+/** Largura do cartão dividida pela altura dele, e altura dele como fração da faixa. */
+const proporcao = (i: number) => (ITENS[i].peca ? 0.92 : 1.25);
+const escala = (i: number) => (ITENS[i].peca ? 0.74 : i % 4 ? 0.9 : 1);
 /** Altura da peça como fração da altura do cartão. */
-export const altura = (i: number) => Math.min(0.86, (0.84 * proporcao(i)) / FORMAS[DESTAQUES[i].forma].razao);
+export const altura = (p: Peca) => Math.min(0.84, (0.84 * 0.92) / FORMAS[p.forma].razao);
 
-const ESPACO = 16, LEGENDA = 48, VELOCIDADE = 30; // px por segundo
-const N = DESTAQUES.length;
+const ESPACO = 20, VELOCIDADE = 30; // px por segundo
 const limita = (v: number) => Math.min(1, Math.max(0, v));
 const sobe = (t: number) => 1 - (1 - t) ** 4;
 const abre = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -30,7 +38,9 @@ const resto = (a: number, b: number) => ((a % b) + b) % b;
 export default function Fileira() {
   const lista = useRef<HTMLUListElement>(null);
   const itens = useRef<(HTMLLIElement | null)[]>([]);
-  const quadros = useMemo<Quadro[]>(() => DESTAQUES.map(() => ({ x: 0, y: 0, l: 1, a: 1, visivel: false, perto: false })), []);
+  const rotulo = useRef<HTMLSpanElement>(null);
+  const [vendo, setVendo] = useState<number | null>(null);
+  const quadros = useMemo<Quadro[]>(() => ITENS.map(() => ({ x: 0, y: 0, l: 1, a: 1, visivel: false, perto: false })), []);
   const desenhar = useRef<((t: number) => void) | null>(null);
   const [aberta, setAberta] = useState(false);
   const [tresD, setTresD] = useState(false);
@@ -49,8 +59,8 @@ export default function Fileira() {
     let sobre = false, foco = false, arrasto: { id: number; x: number; t: number } | null = null, andou = 0;
 
     const medir = () => {
-      larg = ul.clientWidth; alt = ul.clientHeight - LEGENDA;
-      larguras = DESTAQUES.map((_, i) => alt * proporcao(i));
+      larg = ul.clientWidth; alt = ul.clientHeight;
+      larguras = ITENS.map((_, i) => alt * escala(i) * proporcao(i));
       let x = 0; base = larguras.map((l) => { const a = x; x += l + ESPACO; return a; }); total = x;
     };
     const passo = (agora: number) => {
@@ -77,8 +87,10 @@ export default function Fileira() {
           li.style.setProperty("--corte", `${((1 - abre(limita((e - atraso - 0.12) / 0.75))) * 100).toFixed(2)}%`);
         }
         li.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0)`;
-        q.x = x; q.y = y; q.l = larguras[i]; q.a = alt; q.visivel = x > -larguras[i] - 40 && x < larg + 40;
+        q.x = x; q.y = y + alt * (1 - escala(i)); q.l = larguras[i]; q.a = alt * escala(i); q.visivel = x > -larguras[i] - 40 && x < larg + 40;
       });
+      const r = rotulo.current, dono = r && quadros[Number(r.dataset.item)];
+      if (r && dono) r.style.transform = `translate3d(${(dono.x + 12).toFixed(2)}px,0,0)`;
       ul.dataset.pronta = "";
       desenhar.current?.(agora);
       quadro = vista ? requestAnimationFrame(passo) : 0;
@@ -123,20 +135,31 @@ export default function Fileira() {
   return (
     <div className="vitrine" data-3d={aberta && tresD ? "" : undefined}>
       <ul ref={lista} className="esteira" aria-label="Peças em destaque" data-aberta={aberta ? "" : undefined}>
-        {DESTAQUES.map((p, i) => (
-          <li key={p.id} ref={(el) => { itens.current[i] = el; }} style={{ "--razao": proporcao(i) }}>
-            <Link href={`/peca/${p.id}`} draggable={false}
-              onPointerEnter={(e) => { if (e.pointerType === "mouse") quadros[i].perto = true; }} onPointerLeave={() => { quadros[i].perto = false; }}>
-              <span className="cartao" style={{ background: p.fundo }}>
-                <Image src={foto(p)} alt="" width={Math.round(900 * FORMAS[p.forma].razao)} height={900} sizes="40vh" loading="eager" fetchPriority={i ? "auto" : "high"} draggable={false} style={{ height: `${altura(i) * 100}%` }} />
-              </span>
-              <span className="legenda"><span>{p.nome}</span><span>{reais(p.preco)}</span></span>
-            </Link>
-          </li>
-        ))}
+        {ITENS.map((it, i) => {
+          const p = it.peca;
+          return (
+            <li key={p ? p.id : it.rua} ref={(el) => { itens.current[i] = el; }} style={{ "--razao": proporcao(i), "--escala": escala(i) }}>
+              <Link href={p ? `/peca/${p.id}` : it.link} aria-label={p ? `${completo(p)}, ${reais(p.preco)}` : `Ver ${it.nome}`} draggable={false}
+                onPointerEnter={(e) => { if (e.pointerType === "mouse") { quadros[i].perto = true; setVendo(i); } }} onPointerLeave={() => { quadros[i].perto = false; setVendo(null); }}
+                onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) setVendo(i); }} onBlur={() => setVendo(null)}>
+                {p ? (
+                  <span className="cartao" data-peca={p.id} style={{ background: p.fundo }}>
+                    <Image src={foto(p)} alt="" width={Math.round(900 * FORMAS[p.forma].razao)} height={900} sizes="30vh" loading="eager" draggable={false} style={{ height: `${altura(p) * 100}%` }} />
+                  </span>
+                ) : (
+                  <span className="cartao"><Image src={`/campanha/hero-${it.rua}.webp`} alt="" fill sizes="(max-width: 860px) 360px, 30vw" loading="eager" fetchPriority={i ? "auto" : "high"} draggable={false} /></span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {aberta && <div className="esteira-3d" aria-hidden="true"><CenaFileira quadros={quadros} desenhar={desenhar} aoCarregar={aoCarregar} /></div>}
-      <span className="borda" aria-hidden="true" /><span className="borda direita" aria-hidden="true" />
+      {vendo !== null && (
+        <span ref={rotulo} className="rotulo" data-item={vendo} style={{ transform: `translate3d(${quadros[vendo].x + 12}px,0,0)` }} aria-hidden="true">
+          {ITENS[vendo].peca ? <>{ITENS[vendo].peca.nome} <b>{reais(ITENS[vendo].peca.preco)}</b></> : `Ver ${ITENS[vendo].nome}`}
+        </span>
+      )}
       <button type="button" className="pausa" data-visivel={aberta} aria-label={pausada ? "Retomar a esteira" : "Pausar a esteira"} onClick={() => setPausada((v) => !v)}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">{pausada ? <path d="M8 5v14l11-7z" /> : <path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" />}</svg>
       </button>

@@ -3,7 +3,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { DESTAQUES, altura, type Quadro } from "./Fileira";
+import { ITENS, altura, type Quadro } from "./Fileira";
 import { Aviso, Luz, Roupa, menosMovimento } from "./Roupa";
 
 type Props = { quadros: Quadro[]; desenhar: RefObject<((t: number) => void) | null>; aoCarregar: () => void };
@@ -13,7 +13,7 @@ const FOV = 14, suave = THREE.MathUtils.damp;
 function Pecas({ quadros, desenhar }: Omit<Props, "aoCarregar">) {
   const { camera, size, advance } = useThree();
   const grupos = useRef<(THREE.Group | null)[]>([]);
-  const giro = useRef(DESTAQUES.map(() => 0)), perto = useRef(DESTAQUES.map(() => 0)), t = useRef(0);
+  const giro = useRef(ITENS.map(() => 0)), perto = useRef(ITENS.map(() => 0)), t = useRef(0);
   const calmo = useMemo(menosMovimento, []);
 
   useEffect(() => { desenhar.current = (agora) => advance(agora); return () => { desenhar.current = null; }; }, [advance, desenhar]);
@@ -29,8 +29,8 @@ function Pecas({ quadros, desenhar }: Omit<Props, "aoCarregar">) {
     passado.current = agora; t.current += dt;
     const vivo = calmo ? 0 : Math.min(1, t.current / 1.2);
     quadros.forEach((q, i) => {
-      const o = grupos.current[i];
-      if (!o) return;
+      const o = grupos.current[i], peca = ITENS[i].peca;
+      if (!o || !peca) return;
       o.visible = q.visivel;
       if (!q.visivel) return;
       const cx = q.x + q.l / 2 - size.width / 2;
@@ -40,10 +40,10 @@ function Pecas({ quadros, desenhar }: Omit<Props, "aoCarregar">) {
       const lado = (cx / size.width) * 0.75 + Math.sin(t.current * 0.7 + i * 1.7) * 0.12;
       o.position.set(cx, size.height / 2 - q.y - q.a / 2, 0);
       o.rotation.set(0, giro.current[i] + lado * vivo * (1 - perto.current[i] * 0.7), 0);
-      o.scale.setScalar(q.a * altura(i) * (1 + perto.current[i] * 0.04));
+      o.scale.setScalar(q.a * altura(peca) * (1 + perto.current[i] * 0.04));
     });
   });
-  return DESTAQUES.map((p, i) => <group key={p.id} ref={(o) => { grupos.current[i] = o; }} visible={false}><Roupa peca={p} leve /></group>);
+  return ITENS.map(({ peca }, i) => peca && <group key={peca.id} ref={(o) => { grupos.current[i] = o; }} visible={false}><Roupa peca={peca} leve /></group>);
 }
 
 export default function CenaFileira({ aoCarregar, ...resto }: Props) {

@@ -7,9 +7,9 @@ import { flushSync } from "react-dom";
 import { FORMAS, PECAS, foto } from "@/lib/catalogo";
 
 /** As mesmas peças da esteira, das que ficam perto do centro para fora. Cada uma pousa no próprio cartão. */
-const PECAS_SOLTAS = [0, 1, 9, 2, 8, 3, 7];
-/** Onde cada peça para depois de estourar: distância do centro, em % da tela, o giro e o tamanho. */
-const LUGAR = [[1, 31, -5, 1], [27, 28, 8, 1], [-27, 29, -9, 1], [30, -28, -7, 1], [-30, -27, 7, 1], [0, -32, 5, 1], [-40, 1, -12, 0.78]];
+const PECAS_SOLTAS = [0, 1, 9, 2, 7, 3];
+/** Onde cada peça para depois de estourar: distância do centro, em % da tela, e o giro. */
+const LUGAR = [[1, 31, -5], [27, 28, 8], [-27, 29, -9], [30, -28, -7], [-30, -27, 7], [0, -32, 5]];
 const VOA = "cubic-bezier(0.65, 0, 0.2, 1)", SAI = "cubic-bezier(0.16, 1, 0.3, 1)";
 /** Em milissegundos: quando cada momento começa. */
 const T = { linha: 350, estouro: 850, nome: 900, traco: 1500, saida: 2450 };
@@ -60,9 +60,8 @@ export default function Abertura() {
       if (destino) anima(logo, [{ transform: "none" }, {
         transform: `translate(${destino.left + destino.width / 2 - de.left - de.width / 2}px, ${destino.top + destino.height / 2 - de.top - de.height / 2}px) scale(${destino.width / de.width})`,
       }], { duration: 800, easing: VOA });
-      const cartoes = document.querySelectorAll(".esteira li img");
       const voos = PECAS_SOLTAS.map((n, i) => {
-        const img = pecas.current[i], r = cartoes[n]?.getBoundingClientRect();
+        const img = pecas.current[i], r = document.querySelector(`.esteira [data-peca="${PECAS[n].id}"] img`)?.getBoundingClientRect();
         if (!img || !r || getComputedStyle(img).opacity === "0") return;
         return anima(img, [{ transform: getComputedStyle(img).transform }, {
           transform: `translate(${r.left + r.width / 2 - cx}px, ${r.top + r.height / 2 - cy}px) scale(${r.height / img.offsetHeight})`,
@@ -79,15 +78,13 @@ export default function Abertura() {
         { clipPath: "inset(-200% 103% -200% -3%)", easing: VOA }, { clipPath: "inset(-200% -3% -200% -3%)", offset: 0.5 }, { clipPath: "inset(-200% -3% -200% -3%)", offset: 0.55, easing: VOA }, { clipPath: "inset(-200% -3% -200% 103%)" },
       ], { duration: 950, delay: T.traco });
       pecas.current.forEach((img, i) => {
-        const g = LUGAR[i][2], k = LUGAR[i][3];
-        // Em tela estreita, a peça da lateral cobriria o nome: ela fica de fora.
-        if (k < 1 && el.clientWidth < 860) return;
+        const g = LUGAR[i][2];
         // Estoura até o lugar e continua girando devagar, para a cena não congelar.
         anima(img, [
           { transform: "translate(0, 0) scale(0.1) rotate(0deg)", opacity: 0, easing: "cubic-bezier(0.2, 1.35, 0.4, 1)" },
           { opacity: 1, offset: 0.12 },
-          { transform: `${pose(i)} scale(${k}) rotate(${g}deg)`, opacity: 1, offset: 0.48, easing: "linear" },
-          { transform: `${pose(i)} scale(${k}) rotate(${g * 1.6}deg)`, opacity: 1 },
+          { transform: `${pose(i)} rotate(${g}deg)`, opacity: 1, offset: 0.48, easing: "linear" },
+          { transform: `${pose(i)} rotate(${g * 1.6}deg)`, opacity: 1 },
         ], { duration: T.saida - T.estouro - i * 45, delay: T.estouro + i * 45 });
       });
       anima(el, [{ opacity: 1 }, { opacity: 1 }], { duration: T.saida })?.finished.then(sair, () => {});

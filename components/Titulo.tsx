@@ -1,17 +1,19 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useRef, useState, type PointerEvent } from "react";
 import { FORMAS, PECAS, foto, reais, type Peca } from "@/lib/catalogo";
 
 const LINHAS = ["As marcas da rua,", "na mesma arara"];
+/** A palavra com o risco: a linha e a letra em que começa. */
+const RISCO = [1, 9];
 type Figura = { id: number; letra: string; x: number; y: number; abaixo: boolean; peca: Peca; sai: boolean };
 /** Pula de cinco em cinco para letras vizinhas nunca soltarem a mesma forma na mesma cor. */
 const pecaDa = (linha: number, i: number) => PECAS[((linha * 17 + i) * 5 + 4) % PECAS.length];
 
 /** Cada letra do título solta uma peça da loja ao passar o mouse ou tocar. */
 export default function Titulo() {
-  const caixa = useRef<HTMLHeadingElement>(null), conta = useRef(0), some = useRef(0), mexeu = useRef(false);
+  const caixa = useRef<HTMLHeadingElement>(null), conta = useRef(0), some = useRef(0);
   const [figuras, setFiguras] = useState<Figura[]>([]);
   const ativa = figuras.find((f) => !f.sai)?.letra;
 
@@ -33,35 +35,26 @@ export default function Titulo() {
   const passa = (e: PointerEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>("[data-letra]");
     if (!el || el.dataset.letra === ativa) return;
-    mexeu.current = true; clearTimeout(some.current);
+    clearTimeout(some.current);
     soltar(el);
     if (e.pointerType !== "mouse") some.current = window.setTimeout(guardar, 1800);
   };
   const sai = (e: PointerEvent) => { if (e.pointerType === "mouse") guardar(); };
 
-  // Uma vez, depois da entrada, duas letras se mostram sozinhas para contar que o título é vivo.
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let passo = 0, relogio = 0;
-    const roda = () => {
-      if (mexeu.current) return; // quem já mexeu manda no título
-      if (scrollY > 200) return guardar();
-      if (document.documentElement.dataset.abertura) { relogio = window.setTimeout(roda, 300); return; }
-      const letra = ["0-3", "0-13"][passo++], el = letra && caixa.current?.querySelector<HTMLElement>(`[data-letra="${letra}"]`);
-      if (!el) return guardar();
-      soltar(el);
-      relogio = window.setTimeout(roda, 1300);
-    };
-    relogio = window.setTimeout(roda, 1500);
-    return () => { clearTimeout(relogio); clearTimeout(some.current); };
-  }, [guardar, soltar]);
+  const letras = (texto: string, linha: number, de: number, ate: number) => [...texto].slice(de, ate).map((l, k) => {
+    const id = `${linha}-${de + k}`;
+    return l === " " ? " " : <span key={id} data-letra={id} data-ativa={ativa === id ? "" : undefined}>{l}</span>;
+  });
 
   return (
     <h1 ref={caixa} onPointerOver={passa} onPointerLeave={sai}>
       <span className="so-leitor">{LINHAS.join(" ")}</span>
       {LINHAS.map((texto, linha) => (
-        <span key={texto} className={linha ? "linha bloco" : "linha"} style={{ "--d": `${linha * 110}ms` }} aria-hidden="true">
-          <span>{[...texto].map((l, i) => l === " " ? " " : <span key={i} data-letra={`${linha}-${i}`} data-ativa={ativa === `${linha}-${i}` ? "" : undefined}>{l}</span>)}</span>
+        <span key={texto} className="linha" style={{ "--d": `${linha * 110}ms` }} aria-hidden="true">
+          <span>
+            {letras(texto, linha, 0, linha === RISCO[0] ? RISCO[1] : texto.length)}
+            {linha === RISCO[0] && <span className="risco">{letras(texto, linha, RISCO[1], texto.length)}<svg viewBox="0 0 220 14" preserveAspectRatio="none"><path pathLength={1} d="M3 11C48 4 104 2 217 5" /></svg></span>}
+          </span>
         </span>
       ))}
       {figuras.map((f) => (

@@ -108,15 +108,20 @@ export const MEDIDAS = {
 export const DUVIDAS = [
   ["Peças", "A peça é igual ao que vejo em 3D?", "O 3D mostra a forma, a cor e as costuras. O brilho da tela pode mudar um pouco o tom, principalmente nas cores escuras."],
   ["Peças", "Como lavo sem desbotar?", "Vire a peça do avesso, lave com água fria e seque à sombra. Peças jeans e escuras vão melhor separadas das claras."],
+  ["Peças", "Posso ver as costas da peça?", "Pode. Na página da peça, arraste para girar em 3D. Na vitrine do computador, passe o mouse sobre a foto."],
   ["Peças", "Esta loja vende de verdade?", "Não. A Threadly é um projeto de portfólio, sem vínculo com as marcas. Peças, preços e estoque são inventados, e nenhum pedido é cobrado."],
   ["Tamanho", "Como escolho o tamanho?", "Meça o tórax ou a cintura e use o guia de medidas. Ele mostra o tamanho e quantas peças temos nele."],
   ["Tamanho", "As peças são largas?", "Sim, o corte já é amplo. Fique com o seu tamanho para o caimento da foto, ou desça um para usar mais justo."],
-  ["Entrega", "Quanto custa o frete?", "É grátis a partir de R$ 350. Abaixo disso, o valor depende do CEP e aparece antes de você pagar."],
-  ["Entrega", "Em quanto tempo chega?", "O pedido sai em 1 dia útil. Depois disso, leva de 2 a 9 dias úteis, conforme a região."],
+  ["Tamanho", "Onde vejo as medidas da peça?", "Na página de cada peça, em Medidas da peça. A tabela mostra o tórax ou a cintura e o comprimento de cada tamanho."],
+  ["Tamanho", "Meu tamanho esgotou. E agora?", "Use o filtro de tamanho da loja. Ele mostra só as peças que ainda têm o seu, em todas as marcas."],
+  ["Entrega e troca", "Quanto custa o frete?", "É grátis a partir de R$ 350. Abaixo disso, o valor depende do CEP e aparece antes de você pagar."],
+  ["Entrega e troca", "Em quanto tempo chega?", "O pedido sai em 1 dia útil. Depois disso, leva de 2 a 9 dias úteis, conforme a região."],
+  ["Entrega e troca", "Como funciona a troca?", "Você tem 30 dias, e a primeira troca é grátis. A peça precisa estar sem uso e com a etiqueta."],
+  ["Entrega e troca", "A peça veio com defeito. E agora?", "Escreva para a gente com uma foto. Enviamos outra peça ou devolvemos o valor, sem custo para você."],
   ["Pagamento", "Quais são as formas de pagamento?", "Pix com 5% de desconto, cartão em até 6x sem juros ou boleto, que vence em 2 dias úteis."],
   ["Pagamento", "Posso cancelar depois de pagar?", "Pode, até o pedido sair para entrega. O valor volta pela mesma forma de pagamento."],
-  ["Troca", "Como funciona a troca?", "Você tem 30 dias, e a primeira troca é grátis. A peça precisa estar sem uso e com a etiqueta."],
-  ["Troca", "A peça veio com defeito. E agora?", "Escreva para a gente com uma foto. Enviamos outra peça ou devolvemos o valor, sem custo para você."],
+  ["Pagamento", "Preciso criar uma conta?", "Não. Na hora de finalizar, basta o nome, o e-mail e o endereço de entrega."],
+  ["Pagamento", "Quando vejo o valor final?", "Antes de confirmar. O resumo soma as peças, o frete do seu CEP e o desconto do Pix."],
 ] as const;
 export const EMAIL = "ajuda@threadly.example";
 

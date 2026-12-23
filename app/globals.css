@@ -101,8 +101,10 @@ html[data-abertura="aberta"], html[data-abertura="saindo"] { overflow: hidden; s
 .esteira:not([data-aberta]) .cartao img { transition: none; }
 
 /* hero */
-.hero { display: flex; flex-direction: column; height: calc(100svh - 36px - var(--topo)); min-height: 600px; }
-.hero-texto { padding: min(4.4svh, 44px) var(--margem) min(4.6svh, 42px); text-align: center; }
+.hero { display: flex; flex-direction: column; height: calc(100svh - 36px - var(--topo)); min-height: max(600px, 36vw); }
+.hero-texto { padding: min(10.5svh, 116px) var(--margem) min(6svh, 64px); text-align: center; }
+/* Tela baixa: o recuo menor guarda altura para as peças. */
+@media (max-height: 760px) { .hero-texto { padding-block: min(5.6svh, 42px) min(4.6svh, 36px); } }
 .hero h1 { position: relative; width: fit-content; margin-inline: auto; font-size: min(7.2vw, 11.6svh); line-height: 0.98; letter-spacing: -0.055em; cursor: default; }
 .linha { display: block; overflow: clip; overflow-clip-margin: 0.05em; padding-block: 0.06em 0.2em; margin-block: -0.06em -0.2em; }
 .linha > span { display: inline-block; animation: linha 0.9s var(--saida) var(--d, 0s) backwards; }

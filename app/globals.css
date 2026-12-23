@@ -409,7 +409,9 @@ html[data-abertura="aberta"], html[data-abertura="saindo"] { overflow: hidden; s
 .rodape nav h2 { margin-bottom: 10px; font-family: inherit; font-size: 18px; font-weight: 600; letter-spacing: 0; }
 .rodape nav a { padding: 7px 0; color: #c9c9c4; font-size: 16px; font-weight: 500; }
 @media (hover: hover) { .rodape nav a:hover { color: #fff; } }
-.rodape-nome { margin: clamp(24px, 4vw, 60px) 0 0 -0.03em; font-family: var(--titulo); font-weight: 500; font-size: 25.4vw; line-height: 1.08; letter-spacing: -0.075em; white-space: nowrap; }
+/* As mesmas proporções da marca no topo, em em. */
+.rodape-nome { display: flex; align-items: center; gap: 0.2414em; margin: clamp(36px, 4.6vw, 76px) 0 clamp(20px, 2.4vw, 40px); font-family: var(--titulo); font-weight: 500; font-size: 17vw; line-height: 1.08; letter-spacing: -0.045em; white-space: nowrap; }
+.rodape-nome .logo { flex: none; width: 1.1724em; height: 1.1724em; }
 .rodape-base { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 48px; margin-top: 20px; color: #c9c9c4; font-size: 14px; }
 .rodape-base a { text-decoration: underline; text-underline-offset: 3px; }
 
